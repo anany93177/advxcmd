@@ -1,0 +1,222 @@
+{
+    "platform": "windows",
+    "dataset_provenance": {
+        "platform": "windows",
+        "dataset": "EMBER 2018 (XC-MD Selected 100)",
+        "num_features": 100,
+        "feature_names": [
+            "F1",
+            "F3",
+            "F112",
+            "F2355",
+            "F534",
+            "F531",
+            "F544",
+            "F78",
+            "F58",
+            "F257",
+            "F579",
+            "F680",
+            "F2352",
+            "F140",
+            "F7",
+            "F128",
+            "F1560",
+            "F33",
+            "F529",
+            "F183",
+            "F110",
+            "F56",
+            "F205",
+            "F190",
+            "F48",
+            "F109",
+            "F401",
+            "F11",
+            "F385",
+            "F403",
+            "F230",
+            "F682",
+            "F640",
+            "F547",
+            "F2365",
+            "F512",
+            "F392",
+            "F2",
+            "F71",
+            "F220",
+            "F506",
+            "F498",
+            "F641",
+            "F510",
+            "F621",
+            "F613",
+            "F692",
+            "F115",
+            "F589",
+            "F375",
+            "F96",
+            "F2361",
+            "F656",
+            "F111",
+            "F87",
+            "F500",
+            "F207",
+            "F64",
+            "F535",
+            "F618",
+            "F508",
+            "F154",
+            "F215",
+            "F213",
+            "F210",
+            "F590",
+            "F144",
+            "F227",
+            "F171",
+            "F374",
+            "F518",
+            "F243",
+            "F1061",
+            "F223",
+            "F187",
+            "F616",
+            "F191",
+            "F152",
+            "F219",
+            "F499",
+            "F107",
+            "F2360",
+            "F509",
+            "F503",
+            "F106",
+            "F188",
+            "F501",
+            "F244",
+            "F245",
+            "F627",
+            "F597",
+            "F91",
+            "F511",
+            "F254",
+            "F504",
+            "F505",
+            "F502",
+            "F527",
+            "F507",
+            "F638"
+        ],
+        "train_samples": 12000,
+        "test_samples": 3000,
+        "train_class_distribution": {
+            "0": 5993,
+            "1": 6007
+        },
+        "test_class_distribution": {
+            "0": 1518,
+            "1": 1482
+        },
+        "is_real_dataset": true,
+        "provenance": "Verified Real XC-MD Preprocessed EMBER 2018"
+    },
+    "train_samples": 12000,
+    "test_samples": 3000,
+    "models": {
+        "random_forest": {
+            "accuracy": 0.942,
+            "precision": 0.942,
+            "recall": 0.942,
+            "f1_score": 0.942,
+            "roc_auc": 0.9883,
+            "confusion_matrix": [
+                [
+                    1428,
+                    90
+                ],
+                [
+                    84,
+                    1398
+                ]
+            ]
+        },
+        "xgboost": {
+            "accuracy": 0.9553,
+            "precision": 0.9553,
+            "recall": 0.9554,
+            "f1_score": 0.9553,
+            "roc_auc": 0.9913,
+            "confusion_matrix": [
+                [
+                    1445,
+                    73
+                ],
+                [
+                    61,
+                    1421
+                ]
+            ]
+        },
+        "stacking_ensemble": {
+            "accuracy": 0.9527,
+            "precision": 0.9527,
+            "recall": 0.9527,
+            "f1_score": 0.9527,
+            "roc_auc": 0.9903,
+            "confusion_matrix": [
+                [
+                    1447,
+                    71
+                ],
+                [
+                    71,
+                    1411
+                ]
+            ]
+        },
+        "deep_baseline": {
+            "accuracy": 0.9047,
+            "precision": 0.9047,
+            "recall": 0.9046,
+            "f1_score": 0.9046,
+            "roc_auc": 0.971,
+            "confusion_matrix": [
+                [
+                    1379,
+                    139
+                ],
+                [
+                    147,
+                    1335
+                ]
+            ]
+        },
+        "deep_robust": {
+            "accuracy": 0.9087,
+            "precision": 0.9104,
+            "recall": 0.9091,
+            "f1_score": 0.9086,
+            "roc_auc": 0.9696,
+            "confusion_matrix": [
+                [
+                    1328,
+                    190
+                ],
+                [
+                    84,
+                    1398
+                ]
+            ]
+        }
+    },
+    "training_time_sec": {
+        "deep_baseline": 2.94,
+        "deep_robust": 10.79
+    },
+    "saved_checkpoints": {
+        "scaler": "adv_xcmd/reports\\windows_scaler.pkl",
+        "rf": "adv_xcmd/reports\\windows_rf.pkl",
+        "xgb": "adv_xcmd/reports\\windows_xgb.pkl",
+        "deep_baseline": "adv_xcmd/reports\\weights_windows_base.pt",
+        "deep_robust": "adv_xcmd/reports\\weights_windows_robust.pt"
+    }
+}

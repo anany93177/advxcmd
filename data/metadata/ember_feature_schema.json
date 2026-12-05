@@ -1,0 +1,39 @@
+{
+  "dataset": "EMBER 2018 (Windows Portable Executable)",
+  "version": "EMBER 2018 v2",
+  "total_features": 55,
+  "feature_partition_summary": {
+    "total": 55,
+    "manipulable_count": 34,
+    "frozen_count": 21,
+    "additive_monotonic_count": 9,
+    "partition_logic": "Manipulable (34) and Frozen (21) form a mutually exclusive, collectively exhaustive partition (34 + 21 = 55). Additive monotonic features (9) are a subset of Manipulable features subject to a non-decreasing perturbation constraint."
+  },
+  "feature_names": [
+    "file_size_kb", "virtual_size_kb", "size_ratio", "has_debug_info", "has_relocations",
+    "has_resources", "has_digital_signature", "machine_type_x86", "machine_type_x64", "subsystem_gui",
+    "subsystem_console", "characteristics_flags_count", "dll_characteristics_count", "num_sections",
+    "entropy_overall", "entropy_min_section", "entropy_max_section", "entropy_variance_sections",
+    "size_code_sections_kb", "size_init_data_kb", "size_uninit_data_kb", "num_executable_sections",
+    "num_writable_sections", "num_executable_and_writable", "has_abnormal_section_names",
+    "num_imported_dlls", "num_imported_functions", "api_process_injection_count",
+    "api_registry_manipulation_count", "api_networking_count", "api_crypto_count",
+    "api_file_io_count", "api_evasion_anti_debug_count", "api_dynamic_loading_count",
+    "api_persistence_count", "import_density", "has_kernel32_import", "has_advapi32_import",
+    "has_user32_import", "has_ws2_32_import", "num_exported_functions", "has_exports",
+    "export_to_import_ratio", "printable_char_ratio", "null_byte_ratio", "high_byte_ratio",
+    "url_pattern_count", "ip_address_count", "file_path_count", "suspicious_string_count",
+    "byte_entropy_0_64", "byte_entropy_64_128", "byte_entropy_128_192", "byte_entropy_192_256",
+    "pe_compilation_year_normalized"
+  ],
+  "manipulable_indices": [
+    0, 1, 2, 5, 13, 14, 15, 16, 17, 19, 20, 22, 24, 25, 26, 35, 36, 37, 38, 39,
+    40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54
+  ],
+  "additive_indices": [
+    0, 1, 13, 19, 20, 22, 25, 26, 40
+  ],
+  "frozen_indices": [
+    3, 4, 6, 7, 8, 9, 10, 11, 12, 18, 21, 23, 27, 28, 29, 30, 31, 32, 33, 34, 49
+  ]
+}

@@ -1,0 +1,370 @@
+{
+    "platform": "android",
+    "dataset_provenance": {
+        "platform": "android",
+        "dataset": "CICMalDroid 2020 (XC-MD Selected 100)",
+        "num_features": 100,
+        "feature_names": [
+            "gettimeofday",
+            "mmap2",
+            "pread64",
+            "read",
+            "open",
+            "access",
+            "munmap",
+            "fcntl64",
+            "close",
+            "fstat64",
+            "sigprocmask",
+            "stat64",
+            "mprotect",
+            "getpid",
+            "getuid32",
+            "gettid",
+            "FS_ACCESS____",
+            "lseek",
+            "epoll_wait",
+            "clock_gettime",
+            "FS_ACCESS(READ)____",
+            "madvise",
+            "writev",
+            "write",
+            "lstat64",
+            "recvfrom",
+            "sigaltstack",
+            "pwrite64",
+            "setpriority",
+            "__arm_nr_set_tls",
+            "prctl",
+            "CREATE_FOLDER_____",
+            "mkdir",
+            "getpriority",
+            "clone",
+            "brk",
+            "ioctl",
+            "CREATE_THREAD_____",
+            "getPackageInfo",
+            "getApplicationInfo",
+            "_llseek",
+            "getDisplayInfo",
+            "DEVICE_ACCESS_____",
+            "FS_ACCESS(CREATE)____",
+            "futex",
+            "chmod",
+            "exit",
+            "FS_ACCESS(CREATE__WRITE)__",
+            "getdents64",
+            "TERMINATE_THREAD",
+            "getsockopt",
+            "fdatasync",
+            "setsockopt",
+            "dup",
+            "ACCESS_PERSONAL_INFO___",
+            "unlink",
+            "sendto",
+            "fsync",
+            "_newselect",
+            "socket",
+            "fchown32",
+            "nanosleep",
+            "rename",
+            "epoll_ctl",
+            "pipe",
+            "FS_PIPE_ACCESS___",
+            "FS_ACCESS()____",
+            "statfs64",
+            "getsockname",
+            "getDeviceId",
+            "getActivePhoneType",
+            "NETWORK_ACCESS()____",
+            "NETWORK_ACCESS____",
+            "getActiveNetworkInfo",
+            "NETWORK_ACCESS(READ__WRITE)__",
+            "poll",
+            "getSubscriberId",
+            "connect",
+            "bind",
+            "fchmod",
+            "getInstallerPackageName",
+            "FS_ACCESS(WRITE)____",
+            "sendmsg",
+            "recvmsg",
+            "relayout",
+            "sigaction",
+            "epoll_create",
+            "flock",
+            "getLine1Number",
+            "sched_yield",
+            "FS_PIPE_ACCESS(READ__WRITE)_",
+            "finishDrawing",
+            "NETWORK_ACCESS(WRITE)____",
+            "__arm_nr_cacheflush",
+            "wait4",
+            "EXECUTE_____",
+            "FS_ACCESS(CREATE__READ__WRITE)",
+            "execve",
+            "isScreenOn",
+            "isAdminActive"
+        ],
+        "classes": {
+            "0": "Adware",
+            "1": "Banking",
+            "2": "SMS",
+            "3": "Riskware",
+            "4": "Benign"
+        },
+        "train_samples": 10000,
+        "test_samples": 2320,
+        "train_class_distribution": {
+            "0": 2010,
+            "1": 1998,
+            "2": 2009,
+            "3": 2029,
+            "4": 1954
+        },
+        "test_class_distribution": {
+            "0": 251,
+            "1": 420,
+            "2": 781,
+            "3": 509,
+            "4": 359
+        },
+        "is_real_dataset": true,
+        "provenance": "Verified Real XC-MD Preprocessed CICMalDroid 2020"
+    },
+    "train_samples": 10000,
+    "test_samples": 2320,
+    "models": {
+        "random_forest": {
+            "accuracy": 0.9405,
+            "precision": 0.9253,
+            "recall": 0.9336,
+            "f1_score": 0.928,
+            "roc_auc": 0.9947,
+            "confusion_matrix": [
+                [
+                    236,
+                    2,
+                    3,
+                    2,
+                    8
+                ],
+                [
+                    22,
+                    375,
+                    7,
+                    8,
+                    8
+                ],
+                [
+                    0,
+                    6,
+                    772,
+                    1,
+                    2
+                ],
+                [
+                    26,
+                    4,
+                    1,
+                    462,
+                    16
+                ],
+                [
+                    6,
+                    4,
+                    9,
+                    3,
+                    337
+                ]
+            ]
+        },
+        "xgboost": {
+            "accuracy": 0.9422,
+            "precision": 0.928,
+            "recall": 0.9359,
+            "f1_score": 0.931,
+            "roc_auc": 0.9945,
+            "confusion_matrix": [
+                [
+                    236,
+                    3,
+                    2,
+                    5,
+                    5
+                ],
+                [
+                    19,
+                    376,
+                    11,
+                    7,
+                    7
+                ],
+                [
+                    0,
+                    7,
+                    772,
+                    1,
+                    1
+                ],
+                [
+                    21,
+                    13,
+                    1,
+                    461,
+                    13
+                ],
+                [
+                    7,
+                    3,
+                    4,
+                    4,
+                    341
+                ]
+            ]
+        },
+        "stacking_ensemble": {
+            "accuracy": 0.9409,
+            "precision": 0.9279,
+            "recall": 0.9344,
+            "f1_score": 0.9303,
+            "roc_auc": 0.9925,
+            "confusion_matrix": [
+                [
+                    238,
+                    5,
+                    2,
+                    4,
+                    2
+                ],
+                [
+                    17,
+                    375,
+                    10,
+                    9,
+                    9
+                ],
+                [
+                    0,
+                    5,
+                    774,
+                    1,
+                    1
+                ],
+                [
+                    20,
+                    13,
+                    1,
+                    460,
+                    15
+                ],
+                [
+                    6,
+                    4,
+                    8,
+                    5,
+                    336
+                ]
+            ]
+        },
+        "deep_baseline": {
+            "accuracy": 0.8069,
+            "precision": 0.792,
+            "recall": 0.7866,
+            "f1_score": 0.7867,
+            "roc_auc": 0.9425,
+            "confusion_matrix": [
+                [
+                    184,
+                    39,
+                    10,
+                    13,
+                    5
+                ],
+                [
+                    28,
+                    324,
+                    25,
+                    32,
+                    11
+                ],
+                [
+                    8,
+                    32,
+                    721,
+                    18,
+                    2
+                ],
+                [
+                    22,
+                    84,
+                    32,
+                    348,
+                    23
+                ],
+                [
+                    15,
+                    23,
+                    13,
+                    13,
+                    295
+                ]
+            ]
+        },
+        "deep_robust": {
+            "accuracy": 0.7586,
+            "precision": 0.7511,
+            "recall": 0.7364,
+            "f1_score": 0.7364,
+            "roc_auc": 0.9181,
+            "confusion_matrix": [
+                [
+                    183,
+                    24,
+                    30,
+                    5,
+                    9
+                ],
+                [
+                    61,
+                    238,
+                    75,
+                    33,
+                    13
+                ],
+                [
+                    18,
+                    33,
+                    711,
+                    16,
+                    3
+                ],
+                [
+                    45,
+                    27,
+                    85,
+                    333,
+                    19
+                ],
+                [
+                    16,
+                    8,
+                    26,
+                    14,
+                    295
+                ]
+            ]
+        }
+    },
+    "training_time_sec": {
+        "deep_baseline": 2.44,
+        "deep_robust": 8.83
+    },
+    "saved_checkpoints": {
+        "scaler": "adv_xcmd/reports\\android_scaler.pkl",
+        "rf": "adv_xcmd/reports\\android_rf.pkl",
+        "xgb": "adv_xcmd/reports\\android_xgb.pkl",
+        "deep_baseline": "adv_xcmd/reports\\weights_android_base.pt",
+        "deep_robust": "adv_xcmd/reports\\weights_android_robust.pt"
+    }
+}

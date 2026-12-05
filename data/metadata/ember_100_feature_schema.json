@@ -1,0 +1,20 @@
+{
+  "dataset": "Windows PE - EMBER 2018 (XC-MD 100-Feature Representation)",
+  "total_samples": 60000,
+  "train_samples": 48000,
+  "test_samples": 12000,
+  "dimension": 100,
+  "partition_summary": {
+    "total": 100,
+    "manipulable_count": 97,
+    "frozen_count": 3,
+    "additive_monotonic_count": 28,
+    "partition_logic": "Manipulable (97) and Frozen (3) form a mutually exclusive, collectively exhaustive partition (97 + 3 = 100). Additive features (28) enforce non-decreasing constraints on sizing, string counts, and API import/export padding."
+  },
+  "frozen_indices": [11, 31, 46],
+  "frozen_reasons": {
+    "11": "F680: COFF Subsystem architecture constraints",
+    "31": "F682: Executable characteristic flags",
+    "46": "F692: PE machine header flags (modification causes loader fault)"
+  }
+}

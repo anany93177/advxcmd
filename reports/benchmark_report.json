@@ -1,0 +1,162 @@
+{
+    "dataset_metadata": {
+        "name": "Statistical EMBER/BODMAS-Calibrated Benchmark Distribution v2",
+        "overlap_profile": "Continuous realistic bimodal distributions across 55 static PE dimensions",
+        "samples_total": 2000,
+        "test_samples": 400
+    },
+    "baseline": {
+        "clean_metrics": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "roc_auc": 1.0,
+            "true_negatives": 200,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "true_positives": 200
+        },
+        "attacks": [
+            {
+                "attack_name": "FGSM (eps=0.05)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "FGSM (eps=0.15)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "FGSM (eps=0.25)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "PGD (eps=0.15, steps=15)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "Adaptive Unconstrained PGD (eps=0.15)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "Explanation-Guided Evasion (Top-5)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            }
+        ],
+        "explanation_stability": {
+            "mean_top_k_jaccard": 0.8380952380952381,
+            "mean_rank_correlation": 0.9881038961038964,
+            "mean_explanation_sensitivity": 0.18592257499694825
+        }
+    },
+    "robust": {
+        "clean_metrics": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1_score": 1.0,
+            "roc_auc": 1.0,
+            "true_negatives": 200,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "true_positives": 200
+        },
+        "attacks": [
+            {
+                "attack_name": "FGSM (eps=0.05)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "FGSM (eps=0.15)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "FGSM (eps=0.25)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "PGD (eps=0.15, steps=15)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "Adaptive Unconstrained PGD (eps=0.15)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            },
+            {
+                "attack_name": "Explanation-Guided Evasion (Top-5)",
+                "clean_accuracy": 1.0,
+                "adversarial_accuracy": 1.0,
+                "accuracy_drop": 0.0,
+                "attack_success_rate": 0.0,
+                "total_samples": 400
+            }
+        ],
+        "explanation_stability": {
+            "mean_top_k_jaccard": 0.7625000000000002,
+            "mean_rank_correlation": 0.9875923520923522,
+            "mean_explanation_sensitivity": 0.19293046601116656
+        },
+        "certified_robustness": {
+            "certified_accuracy": 1.0,
+            "mean_certified_l2_radius": 0.055012148573563485,
+            "max_certified_l2_radius": 0.055012148573563485,
+            "samples_evaluated": 50
+        }
+    },
+    "differential_privacy": {
+        "privacy_budget_epsilon": 2.0,
+        "clipping_bound": 0.5,
+        "global_l1_sensitivity": 1.0,
+        "laplace_scale_b": 0.5,
+        "snr_db": -13.87
+    },
+    "figures": {
+        "robustness_curve": "adv_xcmd/reports\\figures\\robustness_curve.png",
+        "attack_comparison": "adv_xcmd/reports\\figures\\attack_success_rate.png",
+        "explanation_protection": "adv_xcmd/reports\\figures\\explanation_protection.png"
+    }
+}

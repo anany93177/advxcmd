@@ -1,0 +1,584 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% Compile with pdfLaTeX on Overleaf (Menu -> Compiler -> pdfLaTeX).
+% Nimbus Roman is the Times-style typeface embedded in the supplied PDF.
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{array,tabularx,booktabs,multirow}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tocloft}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\pgfplotsset{compat=1.17}
+\setstretch{1.15}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0.25em}
+\setlist[itemize]{leftmargin=2em,itemsep=0.25em,topsep=0.3em}
+\setlist[enumerate]{leftmargin=2.2em,itemsep=0.25em,topsep=0.3em}
+\captionsetup{font=small,labelfont=bf,justification=centering}
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\renewcommand{\listtablename}{LIST OF TABLES}
+\renewcommand{\bibname}{REFERENCES}
+\renewcommand{\chaptername}{CHAPTER}
+\newcommand{\fronttitle}[1]{\begin{center}\Large\bfseries #1\end{center}\vspace{1em}}
+\newcommand{\placeholder}[1]{\textit{[#1]}}
+
+\begin{document}
+
+% -------------------- TITLE PAGE --------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.20in}
+{\large A Project Report on\par}
+\vspace{0.35in}
+{\LARGE\bfseries ADV-XCMD: Adversarial Robustness in Explainable\\[0.08in] Cross-Platform Malware Detection\par}
+\vspace{0.35in}
+{\normalsize Submitted in the Partial Fulfilment of the Requirements for the Degree of\par}
+\vspace{0.28in}
+{\Large\bfseries BACHELOR OF TECHNOLOGY\par}
+\vspace{0.12in} in\par
+\vspace{0.22in}
+{\Large\bfseries COMPUTER SCIENCE \& ENGINEERING\par}
+\vspace{0.25in} by\par
+\vspace{0.15in}
+{\large\bfseries Ananya Aggarwal (23BTCSEAO0011)\\ Shikha (23BTCSEAO0063)\\ Gurkeerat (23BTCSECS0003)\par}
+\vspace{0.35in}
+Under the supervision of\par
+\vspace{0.12in}
+{\large\bfseries \placeholder{Guide Name}\par \placeholder{Designation}\par}
+\vspace{0.3in}
+\includegraphics[width=1.35in,height=1.35in,keepaspectratio]{logo.jpg}\par
+\vspace{0.3in}
+{\large\bfseries Department of Computer Science and Engineering\par}
+{\Large\bfseries School of Engineering \& Computing (SoEC)\par}
+{\large\bfseries DEV BHOOMI UTTARAKHAND UNIVERSITY, UTTARAKHAND-248001\par}
+\vspace{0.25in}
+{\Large\bfseries NOVEMBER 2026\par}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+% -------------------- DECLARATION --------------------
+\fronttitle{CANDIDATE'S DECLARATION}
+We hereby declare that the work presented in this project titled, ``ADV-XCMD: Adversarial Robustness in Explainable Cross-Platform Malware Detection'', submitted by us in the partial fulfilment of the requirement of the award of the degree of Bachelor of Technology (B.Tech.) submitted in the Department of Computer Science \& Engineering, School of Engineering \& Computing (SoEC), Dev Bhoomi Uttarakhand University, Dehradun, is an authentic record of our project work carried out under the guidance of \placeholder{Guide Name}, \placeholder{Designation}, Department of Computer Science and Engineering, Dev Bhoomi Uttarakhand University, Dehradun.
+
+\vspace{1.2cm}
+Date:\hfill\\[1.0cm]
+\begin{center}
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+Ananya Aggarwal & Shikha & Gurkeerat\\
+B.Tech (CSE) & B.Tech (CSE) & B.Tech (CSE)\\
+Roll No.: 23BTCSEAO0011 & Roll No.: 23BTCSEAO0063 & Roll No.: 23BTCSECS0003\\
+Dev Bhoomi Uttarakhand & Dev Bhoomi Uttarakhand & Dev Bhoomi Uttarakhand\\
+University, Dehradun & University, Dehradun & University, Dehradun
+\end{tabularx}
+\end{center}
+\vspace{0.8cm}
+Approved By Mr. Dhajvir Singh Rai\\
+Head of the Department\\
+(Computer Science \& Engineering)\\
+School of Engineering \& Computing (SoEC)\\
+Dev Bhoomi Uttarakhand University, Dehradun
+\clearpage
+
+% -------------------- CERTIFICATE --------------------
+\fronttitle{CERTIFICATE}
+It is to certify that the Project entitled ``ADV-XCMD: Adversarial Robustness in Explainable Cross-Platform Malware Detection'' which is being submitted by Ananya Aggarwal, Shikha and Gurkeerat to Dev Bhoomi Uttarakhand University, Dehradun, in the fulfilment of the requirement for the award of the degree of Bachelor of Technology (B.Tech.) is a record of bonafide research work carried out by them under my guidance and supervision. The matter presented in this project has not been submitted either in part or full to any University or Institute for award of any degree.
+
+\vspace{2.0cm}
+\placeholder{Guide Name}\par
+\placeholder{Designation}\par
+Department of Computer Science and Engg.\\
+School of Engineering \& Computing (SoEC)\\
+Dev Bhoomi Uttarakhand University, Dehradun\\
+(Uttarakhand) INDIA
+\clearpage
+
+% -------------------- ABSTRACT --------------------
+\fronttitle{ABSTRACT}
+Machine-learning malware detectors protect both desktop endpoints and mobile devices, yet deep neural classifiers remain vulnerable to adversarial evasion: small, carefully crafted feature perturbations can cause a malicious binary to be misclassified as benign. While Explainable AI (XAI) helps Security Operations Centre (SOC) analysts audit detector decisions, raw gradient attributions are themselves unstable under adversarial manipulation and can leak sensitive decision-boundary information through feature-inversion attacks.
+
+This project presents \textbf{ADV-XCMD}, an adversarially hardened and privacy-preserving explainable malware detection framework extending the XC-MD architecture across \textbf{Windows PE} and \textbf{Android APK} platforms. ADV-XCMD integrates four core mechanisms: (i) \textbf{physical-domain feasibility projectors} that freeze critical OS/loader features and enforce non-decreasing monotonicity on additive sizing and padding features so adversarial perturbations preserve executable validity; (ii) a \textbf{five-vector adversarial attack battery} (feasible FGSM, feasible PGD, unconstrained adaptive white-box PGD, explanation-guided attacks, and black-box surrogate transfer); (iii) a \textbf{dual-layer defense engine} combining min--max feasible PGD adversarial training with certified Gaussian randomized smoothing; and (iv) an \textbf{axiomatic explanation and differential privacy layer} using Integrated Gradients, TreeSHAP, LIME, norm-bounded clipping ($C=0.50$), calibrated Laplace/Gaussian noise injection, and a stateful privacy-budget accountant governed by Basic and Dwork's Advanced Composition Theorems ($\epsilon_{\text{total}}=10.0$, $\delta=10^{-5}$).
+
+The framework is evaluated on real preprocessed \textbf{EMBER 2018} (60,000 samples, 100 selected PE features, binary) and \textbf{CICMalDroid 2020} (17,935 samples, 100 selected system-call/API features, 5 classes) datasets. Under feasible FGSM ($\epsilon=0.25$) on Windows PE, the Attack Success Rate (ASR) drops by \textbf{60.56 percentage points} (from 80.56\% on the baseline neural network to 20.00\% on the robust network), while clean accuracy improves slightly from 90.47\% to 90.87\% (with XGBoost achieving 95.53\% clean accuracy). On Android APK, feasible FGSM ($\epsilon=0.15$) ASR drops by \textbf{66.61 percentage points} (from 81.55\% to 14.94\%) and feasible PGD ($\epsilon=0.15$, 20 steps) ASR drops by \textbf{63.50 percentage points} (from 83.63\% to 20.13\%). Under feasible PGD ($\epsilon=0.50$), Integrated Gradients explanation stability achieves a mean cosine similarity of \textbf{0.7959} on Windows and \textbf{0.6469} on Android. Certified randomized smoothing achieves a 100\% certification rate (zero abstentions, mean certified $L_2$ radius $R=0.0600$ at $\sigma=0.04$). An interactive Streamlit Threat Intelligence Dashboard operationalizes live scanning, adversarial simulation, DP explanation masking, and certified radius analysis.
+\clearpage
+
+% -------------------- ACKNOWLEDGEMENT --------------------
+\fronttitle{ACKNOWLEDGEMENT}
+At the time of presenting this report, we first bow to Almighty God for blessing us with the patience and strength to go through this challenging phase of our lives.
+
+We would like to express a deep sense of gratitude and thanks to all the people who have helped us in the accomplishment of this project.
+
+First and foremost, we would like to thank our supervisor, \placeholder{Guide Name}, for the expertise, guidance, enthusiasm and patience. The insightful guidance given by our supervisor was invaluable in the successful completion of this project, and we are grateful for the many hours spent answering our questions and helping us troubleshoot problems.
+
+We also thank Mr. Dhajvir Singh Rai, Head of the Department of Computer Science \& Engineering, for the support and encouragement extended to us.
+
+Beyond all this, we would like to give special thanks to our parents and families for their unbounded affection, constant inspiration and encouragement. Without their support this work would not have been possible.
+
+Finally, we would like to thank all the faculty, college management, and administrative and technical staff of the School of Engineering \& Computing, Dev Bhoomi Uttarakhand University, Dehradun, for their encouragement, assistance and friendship throughout our candidature.
+
+\vspace{1cm}
+Date:\hfill Ananya Aggarwal, Shikha \& Gurkeerat
+\clearpage
+
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\pagenumbering{arabic}
+
+% -------------------- CHAPTER 1 --------------------
+\chapter{INTRODUCTION}
+
+\section{Overview}
+Modern cyber threats increasingly employ polymorphic and cross-platform campaigns that target enterprise desktop workstations (Windows Portable Executable, or PE, binaries) alongside mobile devices (Android Application Packages, or APKs) simultaneously. Traditional signature-based antivirus engines struggle to detect zero-day variants and obfuscated payloads, leading security vendors to rely heavily on machine-learning and deep-learning classifiers. On established static and dynamic benchmarks, tree ensembles and neural architectures routinely achieve clean detection accuracy above 90--95\%.
+
+However, high accuracy on unmodified samples does not guarantee operational security. Deep neural malware detectors are highly susceptible to \textbf{adversarial evasion attacks}: an adversary can apply small, gradient-guided perturbations to a malicious sample so that the classifier flips its prediction from \textit{Malware} to \textit{Benign}. Simultaneously, Security Operations Centre (SOC) analysts require Explainable AI (XAI) attributions to triage alerts and validate why a binary was flagged. Standard XAI methods introduce two critical vulnerabilities of their own:
+\begin{enumerate}
+\item \textbf{Explanation Instability:} Adversarial perturbations can severely distort raw gradient saliency maps, causing analysts to receive misleading feature attributions even when detection holds.
+\item \textbf{Privacy and Model Leakage:} Releasing raw feature attributions exposes sensitive local gradient geometry, enabling adversaries to reconstruct training patterns or perform surrogate model inversion.
+\end{enumerate}
+
+Furthermore, naive adversarial research in malware detection frequently borrows unconstrained $L_p$-norm attacks directly from computer vision. Unlike image pixels, executable binaries must satisfy strict syntactic and semantic constraints: modifying immutable PE header flags or deleting essential Linux kernel system calls destroys binary executability.
+
+To resolve these challenges jointly, this project introduces \textbf{ADV-XCMD} (\textit{Adversarial Robustness in Explainable Cross-Platform Malware Detection}), an end-to-end hardened extension of our earlier XC-MD framework. The principal contributions of this work are:
+\begin{itemize}
+\item \textbf{Real Cross-Platform 100-Feature Integration:} Isolated ingestion pipelines for verified real preprocessed \textbf{EMBER 2018} (60,000 Windows PE samples, binary classification) and \textbf{CICMalDroid 2020} (17,935 Android APK samples, 5-class malware categorization) with strict train-split-only standardization to eliminate data leakage.
+\item \textbf{Physical-Domain Feasibility Projectors:} Formal projection operators (\texttt{Windows100FeasibleProjector} and \texttt{Android100FeasibleProjector}) that partition the 100-dimensional feature spaces into frozen, manipulable, and additive monotonic subsets so every adversarial evaluation preserves binary functionality.
+\item \textbf{Five-Vector Adversarial Benchmarking Suite:} Standardized evaluation across feasible FGSM, feasible PGD, unconstrained adaptive white-box PGD, explanation-guided attacks, and black-box surrogate transfer attacks.
+\item \textbf{Dual-Layer Robustness Engine:} Min--max adversarial training using inner feasible PGD combined with Gaussian randomized smoothing and Clopper--Pearson certified $L_2$ radius verification.
+\item \textbf{Differentially Private Axiomatic XAI:} Integrated Gradients, TreeSHAP, and LIME explanations paired with stability quantification, norm-bounded $L_1$/$L_2$ clipping, calibrated Laplace/Gaussian noise masking, semantic security-domain aggregation, and stateful Basic/Advanced privacy-budget accounting.
+\item \textbf{Operational Threat Intelligence Console:} A multi-workspace Streamlit dashboard and a modular automated \texttt{pytest} verification suite covering 10 test modules.
+\end{itemize}
+
+\section{ADV-XCMD System Architecture}
+The ADV-XCMD platform is organized into five tightly coupled architectural layers, illustrated in Figure~\ref{fig:architecture}:
+\begin{enumerate}
+\item \textbf{Data Ingestion Layer (\texttt{data/real\_data\_loader.py}):} Loads the 100-dimensional normalized EMBER 2018 and CICMalDroid 2020 feature representations, enforces class-balanced training splits, and fits \texttt{StandardScaler} strictly on training data.
+\item \textbf{Physical-Domain Constraint Layer (\texttt{defenses/feasible\_projector\_100.py}):} Maps each 100-feature schema to frozen invariants and additive monotonic bounds, projecting candidate perturbations onto the executable manifold $\mathcal{S}_{\mathrm{feasible}}$.
+\item \textbf{Adversarial Attack Battery (\texttt{attacks/attacks\_100.py}, \texttt{unified\_attack\_runner.py}):} Evaluates both baseline and hardened networks across single-step, multi-step, unconstrained, XAI-guided, and surrogate-transfer threat models.
+\item \textbf{Dual Defense Engine (\texttt{models/xcmd\_100\_net.py}, \texttt{unified\_trainer.py}, \texttt{defense\_layer.py}):} Trains baseline and adversarially hardened MLPs (\texttt{Windows100RobustNet}, \texttt{Android100RobustNet}) alongside tree ensembles (Random Forest, XGBoost, and Stacking Ensemble) and applies randomized smoothing for certified $L_2$ robustness.
+\item \textbf{XAI, Differential Privacy \& Console Layer (\texttt{explainer/}, \texttt{dashboard/app.py}):} Computes Integrated Gradients, TreeSHAP, and LIME attributions, measures adversarial explanation stability, enforces $(\epsilon,\delta)$-differential privacy on released explanation vectors via \texttt{ExplanationMasker} and \texttt{PrivacyAccountant}, and exposes all controls in a 3-workspace Streamlit SOC console.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+    node distance=0.45cm and 0.45cm,
+    box/.style={draw, rounded corners=4pt, fill=blue!5, minimum width=2.55cm, minimum height=1.15cm, align=center, font=\footnotesize\bfseries},
+    sub/.style={draw, rounded corners=3pt, fill=gray!8, minimum width=2.55cm, minimum height=0.85cm, align=center, font=\scriptsize},
+    >=Latex
+]
+\node[box] (d) {1. Data Ingestion\\{\normalfont\scriptsize EMBER-100 / MalDroid-100}};
+\node[box, right=of d] (c) {2. Constraint Layer\\{\normalfont\scriptsize Frozen + Monotonic Masks}};
+\node[box, right=of c] (a) {3. Attack Battery\\{\normalfont\scriptsize FGSM, PGD, XAI, Transfer}};
+\node[box, below=0.85cm of c] (m) {4. Dual Defense Engine\\{\normalfont\scriptsize Min--Max AT + Smoothing}};
+\node[box, right=of m] (x) {5. Security \& DP XAI\\{\normalfont\scriptsize IG/SHAP + Laplace $(\epsilon,\delta)$-DP}};
+\node[sub, left=of m] (ui) {Streamlit SOC Console\\{\normalfont\scriptsize Scanner, Lab, DP Shield}};
+
+\draw[->, thick] (d) -- (c);
+\draw[->, thick] (c) -- (a);
+\draw[->, thick] (a) -- (m);
+\draw[->, thick] (c) -- (m);
+\draw[->, thick] (m) -- (x);
+\draw[->, thick] (x) -- (ui);
+\draw[->, thick, dashed] (m) -- (ui);
+\end{tikzpicture}
+\caption{Modular five-layer architecture of the ADV-XCMD framework}\label{fig:architecture}
+\end{figure}
+
+\section{Applications of ADV-XCMD}
+\textbf{Security Operations Centres (SOCs):} Analysts receive real-time malware verdicts paired with high-level semantic domain attributions (e.g., \textit{Imports, Exports \& API Linkage} on Windows or \textit{Process \& Memory Execution} on Android) whose stability and privacy are formally tracked.
+
+\textbf{Cross-Platform Enterprise Gateways:} Organizations operating heterogeneous Windows workstations and Android mobile fleets can evaluate and defend both binary formats under a unified 100-feature verification and threat-simulation pipeline.
+
+\textbf{Mobile Application Vetting:} Automated enterprise app-vetting pipelines can detect not only binary malware presence but also 5-class Android threat families (Adware, Banking, SMS, Riskware, Benign) while resisting syscall-padding evasion.
+
+\textbf{Reproducible Adversarial Benchmarking:} Because all attacks respect OS-specific frozen and monotonic invariants, ADV-XCMD provides realistic empirical lower bounds alongside unconstrained adaptive upper bounds for fair security auditing.
+
+% -------------------- CHAPTER 2 --------------------
+\chapter{LITERATURE REVIEW}
+
+\section{Adversarial Attacks on Malware Classifiers}
+Adversarial machine learning was popularized in computer vision by Goodfellow et al.~\cite{goodfellow}, who introduced the Fast Gradient Sign Method (FGSM) to generate single-step $L_\infty$ perturbations along the sign of the loss gradient. Madry et al.~\cite{madry} generalized this into Projected Gradient Descent (PGD), an iterative first-order adversary that takes multiple bounded gradient steps and projects iterates onto an allowed norm ball, establishing PGD as the standard empirical benchmark for worst-case robustness.
+
+Translating gradient attacks from continuous image pixels to malware binaries presents fundamental domain challenges. In computer vision, any pixel intensity can increase or decrease slightly without invalidating an image file. In contrast, modifying PE header machine flags or stripping required Linux kernel system calls from an APK renders the binary unparseable or non-functional. Unconstrained adversarial evaluations therefore overestimate real-world attacker capability unless perturbations are projected onto a physically feasible sub-manifold of the feature space.
+
+\section{Cross-Platform Benchmark Datasets}
+Anderson and Roth~\cite{anderson} released \textbf{EMBER} (Endgame Malware BEnchmark for Research), a large-scale static PE benchmark capturing byte histograms, byte-entropy distributions, string statistics, header/section metadata, and import/export tables. For mobile security, Mahdavifar et al.~\cite{mahdavifar} introduced \textbf{CICMalDroid 2020}, capturing static and dynamic system-call frequencies and API behaviors across five distinct categories: Adware, Banking malware, SMS malware, Riskware, and Benign applications. Using curated 100-dimensional representations of both benchmarks allows direct cross-platform comparison of robustness and explainability under identical threat models.
+
+\section{Empirical and Certified Adversarial Defenses}
+Madry et al.~\cite{madry} formulated adversarial training as a saddle-point min--max optimization problem in which model parameters minimize expected worst-case loss over perturbations inside an allowed threat set. While adversarial training delivers strong empirical resilience against seen threat budgets, it does not alone yield mathematical guarantees against arbitrary small perturbations.
+
+To establish provable robustness, Cohen et al.~\cite{cohen} introduced \textbf{Randomized Smoothing}, transforming any base classifier into a smoothed classifier evaluated under isotropic Gaussian noise $\mathcal{N}(0,\sigma^2 I)$. Using the Neyman--Pearson lemma and Clopper--Pearson confidence bounds over Monte Carlo samples, randomized smoothing certifies an exact $L_2$ radius $R$ within which the prediction is mathematically invariant. Combining min--max feasible adversarial training with randomized smoothing provides complementary empirical and certified protection.
+
+\section{Explainable AI and Differential Privacy}
+Explainability methods enable human verification of opaque deep models. Sundararajan et al.~\cite{sundararajan} proposed \textbf{Integrated Gradients (IG)}, which integrates input gradients along a straight-line path from a neutral baseline to the target input, satisfying Completeness and Implementation Invariance axioms. For tree-based ensembles and local surrogate explanations, Lundberg and Lee~\cite{lundberg} introduced \textbf{SHAP} (including exact \texttt{TreeExplainer}), and Ribeiro et al.~\cite{ribeiro} introduced \textbf{LIME}.
+
+However, raw attribution vectors introduce both stability and privacy risks: small adversarial perturbations can alter top ranked features, and released gradient attributions leak model geometry. Dwork and Roth~\cite{dwork} formalized $(\epsilon,\delta)$-Differential Privacy (DP), providing calibrated Laplace ($L_1$-bounded) and Gaussian ($L_2$-bounded) perturbation mechanisms, while Dwork et al.~\cite{dwork2010} proved the \textbf{Advanced Composition Theorem} for bounding cumulative privacy loss across sequential queries.
+
+Our prior work, \textbf{XC-MD}~\cite{agg}, established cross-platform explainable malware detection using Random Forest, XGBoost, and stacking ensembles. \textbf{ADV-XCMD} extends XC-MD by hardening neural classifiers against feasible cross-platform evasion, quantifying attribution stability, and enforcing formal differential privacy on explanation outputs.
+
+\section{Summary of Research Gaps}
+Table~\ref{tab:lit_gaps} summarizes the key limitations in existing literature and how ADV-XCMD addresses each gap.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{|p{3.1cm}|X|X|}\hline
+\textbf{Research Area} & \textbf{Identified Gap in Prior Work} & \textbf{ADV-XCMD Contribution}\\\hline
+Adversarial Malware Evaluation & Unconstrained $L_\infty$/$L_2$ perturbations corrupt PE headers and strip essential APK syscalls. & Platform-specific \texttt{Windows100} and \texttt{Android100FeasibleProjector} enforcing frozen and monotonic invariants.\\\hline
+Cross-Platform Robustness & Defenses are typically evaluated on a single OS or synthetic distribution with data leakage. & Unified pipeline on real EMBER 2018 (60k) and CICMalDroid 2020 (17.9k) with train-only scaling isolation.\\\hline
+XAI Reliability Under Attack & Explanations shift dramatically under evasion, misleading SOC analysts. & Quantitative stability evaluation (Cosine, Top-$K$ Jaccard, Spearman, Lipschitz sensitivity) on robust models.\\\hline
+Explanation Privacy & Raw attribution vectors expose gradient geometry to reconstruction/inversion attacks. & Norm-bounded $L_1$/$L_2$ clipping, Laplace/Gaussian DP masking, and stateful Advanced Composition accounting.\\\hline
+\end{tabularx}
+\caption{Summary of research gaps and ADV-XCMD solutions}\label{tab:lit_gaps}
+\end{table}
+
+% -------------------- CHAPTER 3 --------------------
+\chapter{PROPOSED METHODOLOGY}
+
+\section{End-to-End Methodology Overview}
+The ADV-XCMD methodology is structured around three interconnected pillars: (1) physically feasible cross-platform threat modeling, (2) dual-layer empirical and certified adversarial hardening, and (3) stability-audited, differentially private explainability. As shown in Figure~\ref{fig:dataflow}, raw feature vectors from EMBER 2018 and CICMalDroid 2020 undergo train-only standardization, pass through platform-specific feasibility projectors during both attack generation and adversarial training, are classified by either baseline or dual-defended models, and finally emit privacy-protected explanations tracked by a stateful privacy accountant.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+    node distance=0.28cm,
+    every node/.style={draw, rounded corners=3pt, minimum width=2.35cm, minimum height=0.95cm, align=center, font=\footnotesize},
+    >=Latex
+]
+\node (a) {Real Datasets\\{\scriptsize EMBER / MalDroid}};
+\node[right=of a] (b) {Train-Only\\Scaler ($\mu,\sigma$)};
+\node[right=of b] (c) {Feasibility\\Projector $\Pi_{\mathcal{S}}$};
+\node[right=of c] (d) {Dual-Defense\\Classifier};
+\node[right=of d] (e) {DP-Protected\\XAI + Accountant};
+\draw[->,thick] (a)--(b);
+\draw[->,thick] (b)--(c);
+\draw[->,thick] (c)--(d);
+\draw[->,thick] (d)--(e);
+\end{tikzpicture}
+\caption{End-to-end data flow and defense pipeline of ADV-XCMD}\label{fig:dataflow}
+\end{figure}
+
+\section{Data Ingestion, Provenance, and Leakage Isolation}
+All experiments are conducted on verified preprocessed real-world datasets loaded through \texttt{RealDataIntegrationLayer} (\texttt{adv\_xcmd/data/real\_data\_loader.py}):
+\begin{itemize}
+\item \textbf{Windows PE (EMBER 2018, XC-MD Selected 100):} Contains 60,000 samples (48,000 training, 12,000 held-out test) across 100 selected static PE features with an exact 50\%/50\% class balance between Benign (0) and Malware (1). Model training in \texttt{PlatformModelManager} uses 12,000 training and 3,000 held-out test samples, while Phase~3 attack evaluation runs on 500 held-out test samples (255 benign, 245 malware).
+\item \textbf{Android APK (CICMalDroid 2020, XC-MD Selected 100):} Contains 17,935 samples (15,615 training balanced at 3,123 per class; 2,320 held-out test) across 100 normalized system-call and API frequency features spanning 5 classes: \textit{Adware} (0), \textit{Banking} (1), \textit{SMS} (2), \textit{Riskware} (3), and \textit{Benign} (4). Model training uses 10,000 training and 2,320 held-out test samples, and Phase~3 evaluation uses 500 held-out test samples.
+\end{itemize}
+To guarantee zero train--test leakage for neural network training and gradient attacks, \texttt{StandardScaler} is fitted strictly on the training split and applied unchanged to held-out test splits.
+
+\section{Physical-Domain Feasibility Projectors}
+Every gradient-based perturbation must preserve executable syntax and core malicious semantics. ADV-XCMD partitions the 100 features of each domain into three mutually consistent subsets enforced by \texttt{Windows100FeasibleProjector} and \texttt{Android100FeasibleProjector} (\texttt{adv\_xcmd/defenses/feasible\_projector\_100.py}):
+\begin{enumerate}
+\item \textbf{Frozen Indices ($\mathcal{F}_{\mathrm{frozen}}$):} Critical invariants where $\Delta x_i = 0$ ($x^{\mathrm{proj}}_i = x^{\mathrm{clean}}_i$).
+\item \textbf{Manipulable Indices ($\mathcal{F}_{\mathrm{manip}}$):} Remaining features permitted to change within budget $\epsilon$.
+\item \textbf{Additive Monotonic Indices ($\mathcal{F}_{\mathrm{add}} \subset \mathcal{F}_{\mathrm{manip}}$):} Features representing file sizes, section padding, or benign API/permission insertions that can only increase ($\Delta x_i \ge 0$, enforced via $x^{\mathrm{proj}}_i = \max(x^{\mathrm{adv}}_i, x^{\mathrm{clean}}_i)$).
+\end{enumerate}
+
+Formally, given a clean sample $x$ and candidate adversarial sample $\hat{x}$, the feasibility projection $\Pi_{\mathcal{S}}(x, \hat{x})$ applies:
+\begin{equation}
+\big[\Pi_{\mathcal{S}}(x, \hat{x})\big]_i =
+\begin{cases}
+x_i, & i \in \mathcal{F}_{\mathrm{frozen}},\\
+\max(\hat{x}_i, x_i), & i \in \mathcal{F}_{\mathrm{add}},\\
+\hat{x}_i, & i \in \mathcal{F}_{\mathrm{manip}} \setminus \mathcal{F}_{\mathrm{add}}.
+\end{cases}
+\end{equation}
+Table~\ref{tab:feasibility} details the verified feature partitions enforced across both platforms.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{|p{2.6cm}|p{2.2cm}|X|X|}\hline
+\textbf{Platform} & \textbf{Manipulable} & \textbf{Frozen Features ($\Delta x = 0$)} & \textbf{Additive Monotonic ($\Delta x \ge 0$)}\\\hline
+Windows PE (EMBER-100) & 97 features & 3 features (\texttt{F680}, \texttt{F682}, \texttt{F692}): PE COFF header flags and machine types whose modification breaks OS loading. & 28 features: string statistics, section sizing metrics, and export/API padding (\texttt{F512--F615}, \texttt{F616--F2365}).\\\hline
+Android APK (MalDroid-100) & 80 features & 20 critical kernel/privilege tokens: \texttt{execve}, \texttt{mprotect}, \texttt{clone}, \texttt{exit}, \texttt{isAdminActive}, \texttt{getDeviceId}, \texttt{getSubscriberId}, \texttt{getLine1Number}, \texttt{setpriority}, \texttt{getpriority}, \texttt{chmod}, \texttt{fchmod}, \texttt{fchown32}, \texttt{prctl}, \texttt{sigaction}, \texttt{sigaltstack}, \texttt{sigprocmask}, \texttt{wait4}, \texttt{statfs64}, \texttt{flock}. & 23 filesystem, temporal, and network padding features (\texttt{FS\_*}, \texttt{NETWORK\_*}, \texttt{CREATE\_*}, \texttt{mkdir}, \texttt{nanosleep}, \texttt{gettimeofday}, \texttt{clock\_gettime}, \texttt{getPackageInfo}, \texttt{getApplicationInfo}, \texttt{getDisplayInfo}, \texttt{getInstallerPackageName}).\\\hline
+\end{tabularx}
+\caption{Physical-domain feasibility partitions for Windows PE and Android APK}\label{tab:feasibility}
+\end{table}
+
+\section{Classifier Architectures and Adversarial Attack Battery}
+\subsection{Model Architectures}
+To benchmark classical tree-based XC-MD models alongside hardened deep networks, \texttt{PlatformModelManager} (\texttt{adv\_xcmd/models/unified\_trainer.py}) evaluates:
+\begin{itemize}
+\item \textbf{Tree-Based & Stacking Baselines:} Random Forest (100 trees, max depth 16), XGBoost (100 estimators, max depth 6, $\mathrm{lr}=0.1$), and a weighted Stacking Ensemble combining predicted probabilities as $P_{\mathrm{stack}} = 0.4\,P_{\mathrm{XGB}} + 0.3\,P_{\mathrm{RF}} + 0.3\,P_{\mathrm{DNN}}$.
+\item \textbf{Deep Neural Networks (\texttt{xcmd\_100\_net.py}):} \texttt{Windows100BaselineNet} / \texttt{Windows100RobustNet} ($100 \to 128 \to 64 \to 2$) and \texttt{Android100BaselineNet} / \texttt{Android100RobustNet} ($100 \to 128 \to 64 \to 5$), each using \texttt{BatchNorm1d}, \texttt{LeakyReLU(0.1)}, and \texttt{Dropout(0.2)}, alongside the XC-MD 1D-CNN architecture (\texttt{Windows100CNN}).
+\end{itemize}
+
+\subsection{Standardized Attack Battery}
+\texttt{UnifiedAttackRunner} executes 15 distinct configurations across five threat models (Table~\ref{tab:attacks}).
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{|p{3.4cm}|p{2.3cm}|X|}\hline
+\textbf{Attack Vector} & \textbf{Category} & \textbf{Implementation Details}\\\hline
+Feasible FGSM ($L_\infty$) & Single-step & One-step gradient-sign ascent $\hat{x} = x + \epsilon \cdot \mathrm{sign}(\nabla_x \mathcal{L})$ followed by $\Pi_{\mathcal{S}}(x,\hat{x})$, evaluated at $\epsilon \in \{0.05, 0.15, 0.25, 0.50, 1.00\}$.\\\hline
+Feasible PGD ($L_\infty$) & Multi-step & Random start within $[-\epsilon,\epsilon]$, 20 projected steps ($\alpha \in \{0.02, 0.05, 0.10\}$) clipped to $\epsilon$-ball and projected onto $\mathcal{S}_{\mathrm{feasible}}$ at $\epsilon \in \{0.15, 0.50, 1.00\}$.\\\hline
+Adaptive White-Box PGD & Unconstrained & Full white-box 20-step PGD with feasibility projection disabled ($\epsilon \in \{0.25, 0.50, 1.00\}$) to establish a theoretical upper evasion bound.\\\hline
+Explanation-Guided Attack & XAI-guided & Extracts top-$K$ ($K \in \{5, 10\}$) salient features via Integrated Gradients and shifts them toward the empirical benign centroid with magnitude $\in \{0.35, 0.70, 1.00\}$ before feasibility projection.\\\hline
+Black-Box Feasible Transfer & Surrogate transfer & Generates 20-step feasible PGD examples ($\epsilon=0.50$) on a surrogate neural network and measures evasion transfer against the target detector.\\\hline
+\end{tabularx}
+\caption{Five-category adversarial attack battery implemented in ADV-XCMD}\label{tab:attacks}
+\end{table}
+
+\section{Dual-Layer Defense}
+\subsection{Min--Max Feasible Adversarial Training}
+Following Madry et al.~\cite{madry}, \texttt{Windows100RobustNet} and \texttt{Android100RobustNet} are trained for 8 epochs (Adam optimizer, $\mathrm{lr}=10^{-3}$, weight decay $10^{-5}$, batch size 128) using a balanced clean-and-adversarial objective:
+\begin{equation}
+\min_{\theta}\;\mathbb{E}_{(x,y)}\left[0.5\,\mathcal{L}_{\mathrm{CE}}\big(f_\theta(x), y\big) + 0.5\,\max_{\delta \in \mathcal{S}_{\mathrm{feasible}},\,\|\delta\|_\infty \le \epsilon}\mathcal{L}_{\mathrm{CE}}\big(f_\theta(x+\delta), y\big)\right],
+\end{equation}
+where the inner maximization runs 5-step feasible PGD ($\epsilon=0.15$, $\alpha=0.03$) and training-time Gaussian noise ($\sigma=0.03$) smooths local decision boundaries.
+
+\subsection{Certified Randomized Smoothing}
+To complement empirical robustness with provable guarantees, \texttt{CertifiedRandomizedSmoother} (\texttt{models/defense\_layer.py}) implements the Cohen et al.~\cite{cohen} Monte Carlo certification protocol. Given isotropic Gaussian noise $\mathcal{N}(0, \sigma^2 I)$, it draws $n_0=20$ selection samples to identify the top class $\hat{c}_A$, followed by $n=100$ estimation samples to compute the Clopper--Pearson one-sided lower confidence bound $\underline{p_A} = \mathrm{Beta}^{-1}(\alpha;\, \mathrm{count}_{\hat{c}_A},\, n - \mathrm{count}_{\hat{c}_A} + 1)$ at significance level $\alpha=0.001$. Whenever $\underline{p_A} > 0.5$, the prediction is provably invariant for any perturbation $\|\delta\|_2 < R$, where
+\begin{equation}
+R = \sigma\,\Phi^{-1}(\underline{p_A}),
+\end{equation}
+and $\Phi^{-1}$ is the inverse standard normal CDF (abstaining otherwise).
+
+\section{Axiomatic Explanations, Stability Metrics, and Differential Privacy}
+\subsection{Multi-Method Explainability and Stability Quantification}
+ADV-XCMD implements three complementary XAI modules in \texttt{adv\_xcmd/explainer/xai\_engine.py}:
+\begin{itemize}
+\item \textbf{Integrated Gradients (\texttt{IntegratedGradientsExplainer}):} Accumulates gradients along $M \in [25, 50]$ interpolation steps from a zero baseline $x'$:
+\begin{equation}
+\mathrm{IG}_i(x) = (x_i - x_i') \int_0^1 \frac{\partial F\big(x' + \alpha(x - x')\big)}{\partial x_i}\,d\alpha.
+\end{equation}
+\item \textbf{TreeSHAP (\texttt{TreeSHAPExplainer}) \& LIME (\texttt{LIMETabularExplainerWrapper}):} Provides exact Shapley attributions for Random Forest/XGBoost models and local interpretable tabular rules across both binary and 5-class outputs.
+\end{itemize}
+Under adversarial attack, \texttt{ExplanationStabilityEvaluator} measures five stability indicators between clean attribution $g$ and attacked attribution $g'$: Cosine Similarity, Top-$K$ Jaccard Overlap ($K \in \{5, 10\}$), Spearman Rank Correlation, $L_1$/$L_2$ attribution drift, and Lipschitz explanation sensitivity $\|g - g'\|_2 / \|x - x'\|_2$.
+
+\subsection{Differentially Private Explanation Masking and Budget Accounting}
+To prevent feature-inversion and model-boundary reconstruction from released explanations, \texttt{ExplanationMasker} enforces $(\epsilon,\delta)$-Differential Privacy strictly at the \textbf{explanation-vector release layer} (without claiming training-data DP-SGD):
+\begin{enumerate}
+\item \textbf{Norm-Bounded Clipping:} Attributions are clipped to bound $C=0.50$ ($L_1$ norm for Laplace, $L_2$ norm for Gaussian), fixing global sensitivity at $\Delta = 2C = 1.0$.
+\item \textbf{Calibrated Noise Injection:} Releases $\widetilde{g} = \bar{g} + \mathrm{Laplace}(0, b)$ with scale $b = 2C/\epsilon$ (or Gaussian noise $\mathcal{N}(0, \sigma_{\mathrm{DP}}^2 I)$ where $\sigma_{\mathrm{DP}} = \frac{2C\sqrt{2\ln(1.25/\delta)}}{\epsilon}$).
+\item \textbf{Semantic Security-Domain Aggregation:} Aggregates the 100 masked attributions into 6 high-level PE domains (General Metadata, Header/Machine Config, Byte Histogram/Entropy, String Properties, Section/Slack Anomalies, Imports/Exports) or 5 Android domains (Process/Memory Execution, Filesystem/I/O, Network/Socket IPC, Time/Temporal Evasion, Privilege/Security Enforcement).
+\item \textbf{Stateful Privacy Accountant:} \texttt{PrivacyAccountant} tracks sequential queries up to total budget $\epsilon_{\mathrm{total}}=10.0$ ($\delta=10^{-5}$), reporting both basic cumulative spend $\sum \epsilon_i$ and Dwork's Advanced Composition bound~\cite{dwork2010}:
+\begin{equation}
+\epsilon' = \sqrt{2k\ln(1/\delta)}\,\bar{\epsilon} + k\bar{\epsilon}\big(e^{\bar{\epsilon}} - 1\big),
+\end{equation}
+where $k$ is the query count and $\bar{\epsilon}$ is the per-query average budget.
+\end{enumerate}
+
+\section{End-to-End Execution Algorithm}
+\begin{enumerate}[label=Step \arabic*:]
+\item Load real EMBER 2018 (Windows PE) and CICMalDroid 2020 (Android APK) 100-feature splits via \texttt{RealDataIntegrationLayer} and fit train-only \texttt{StandardScaler} transforms.
+\item Construct platform feasibility partitions ($\mathcal{F}_{\mathrm{frozen}}, \mathcal{F}_{\mathrm{manip}}, \mathcal{F}_{\mathrm{add}}$) for \texttt{Windows100FeasibleProjector} and \texttt{Android100FeasibleProjector}.
+\item Train tree baselines (RF, XGBoost), deep baseline networks (\texttt{Windows100BaselineNet}, \texttt{Android100BaselineNet}), and stacking ensembles.
+\item Harden \texttt{Windows100RobustNet} and \texttt{Android100RobustNet} via min--max feasible PGD adversarial training ($\epsilon=0.15$, 5 steps) with Gaussian smoothing ($\sigma=0.03$).
+\item Evaluate both baseline and robust models across all 15 configurations of the 5-vector attack battery and compute Clopper--Pearson certified $L_2$ radii.
+\item Compute Integrated Gradients attributions on clean and PGD-attacked samples, evaluate cosine/Jaccard/Spearman stability, and release masked explanations via \texttt{ExplanationMasker} while updating \texttt{PrivacyAccountant}.
+\end{enumerate}
+
+% -------------------- CHAPTER 4 --------------------
+\chapter{EXPERIMENTAL RESULTS}
+
+\section{Evaluation Protocol and Metrics}
+All benchmarks were executed using real held-out splits from EMBER 2018 and CICMalDroid 2020. Clean performance is reported using Accuracy, Macro-F1, and ROC-AUC (one-vs-rest for 5-class Android). Adversarial robustness is measured on 500 held-out samples per platform via:
+\begin{itemize}
+\item \textbf{Accuracy under Attack (AuA):} Overall classification accuracy on adversarially perturbed test samples; higher is better.
+\item \textbf{Attack Success Rate (ASR):} Fraction of correctly classified malware samples that successfully evade detection after perturbation; lower is better.
+\item \textbf{ASR Reduction:} Absolute percentage-point drop $(\mathrm{ASR}_{\mathrm{baseline}} - \mathrm{ASR}_{\mathrm{robust}})$.
+\item \textbf{XAI Stability:} Mean Cosine Similarity, Top-5/Top-10 Jaccard Overlap, Spearman Rank Correlation, and Lipschitz Sensitivity between clean and attacked explanations.
+\end{itemize}
+
+\section{Clean Classification Performance}
+Table~\ref{tab:clean_results} presents the verified clean test-set performance across all five model architectures on both platforms. On Windows PE, XGBoost achieves 95.53\% accuracy (0.9913 ROC-AUC), while feasible PGD adversarial training actually improves deep network clean accuracy slightly from 90.47\% (\texttt{Windows100BaselineNet}) to 90.87\% (\texttt{Windows100RobustNet}). On the harder 5-class Android APK task, XGBoost reaches 94.22\% accuracy (0.9945 ROC-AUC), and the robust neural network maintains 75.86\% clean accuracy (compared to 80.69\% baseline) as an expected accuracy--robustness trade-off in multiclass adversarial training.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{|p{2.3cm}|X|c|c|c|}\hline
+\textbf{Platform} & \textbf{Model Architecture} & \textbf{Accuracy (\%)} & \textbf{Macro-F1} & \textbf{ROC-AUC}\\\hline
+\multirow{5}{*}{Windows PE} & Random Forest (100 trees) & 94.20 & 0.9420 & 0.9883\\\cline{2-5}
+ & XGBoost (100 estimators) & \textbf{95.53} & \textbf{0.9553} & \textbf{0.9913}\\\cline{2-5}
+ & Stacking Ensemble (RF+XGB+DNN) & 95.27 & 0.9527 & 0.9903\\\cline{2-5}
+ & \texttt{Windows100BaselineNet} & 90.47 & 0.9046 & 0.9710\\\cline{2-5}
+ & \texttt{Windows100RobustNet} (Adv-Trained) & 90.87 & 0.9086 & 0.9696\\\hline
+\multirow{5}{*}{Android APK} & Random Forest (5-Class) & 94.05 & 0.9280 & \textbf{0.9947}\\\cline{2-5}
+ & XGBoost (5-Class) & \textbf{94.22} & \textbf{0.9310} & 0.9945\\\cline{2-5}
+ & Stacking Ensemble (5-Class) & 94.09 & 0.9303 & 0.9925\\\cline{2-5}
+ & \texttt{Android100BaselineNet} (5-Class) & 80.69 & 0.7867 & 0.9425\\\cline{2-5}
+ & \texttt{Android100RobustNet} (Adv-Trained) & 75.86 & 0.7364 & 0.9181\\\hline
+\end{tabularx}
+\caption{Clean held-out test-set performance across Windows PE and Android APK models}\label{tab:clean_results}
+\end{table}
+
+\section{Adversarial Evasion and Defense Analysis}
+Table~\ref{tab:attack_results} reports the complete Phase~3 attack evaluation on 500 held-out samples per platform from \texttt{phase3\_attack\_evaluation.json} and \texttt{attack\_comparison\_table.csv}.
+
+\begin{table}[H]\centering\scriptsize
+\begin{tabularx}{\textwidth}{|p{1.6cm}|X|c|c|c|c|c|c|}\hline
+\textbf{Platform} & \textbf{Attack Configuration} & \textbf{Base AuA} & \textbf{Base ASR} & \textbf{Rob. AuA} & \textbf{Rob. ASR} & \textbf{ASR Red.} & \textbf{Mean $L_2$}\\\hline
+\multirow{9}{*}{Windows PE} & Feasible FGSM ($\epsilon=0.05$) & 83.60\% & 8.80\% & 89.00\% & 2.17\% & +6.63\% & 0.4579\\\cline{2-8}
+ & Feasible FGSM ($\epsilon=0.15$) & 66.00\% & 33.80\% & 81.80\% & 11.30\% & +22.50\% & 1.3737\\\cline{2-8}
+ & Feasible FGSM ($\epsilon=0.25$) & 39.40\% & 80.56\% & 76.00\% & 20.00\% & \textbf{+60.56\%} & 2.2895\\\cline{2-8}
+ & Feasible FGSM ($\epsilon=0.50$) & 13.80\% & 89.81\% & 63.20\% & 31.74\% & +58.07\% & 4.5791\\\cline{2-8}
+ & Feasible PGD ($\epsilon=0.15$, 20 steps) & 64.00\% & 36.11\% & 80.80\% & 12.61\% & +23.50\% & 1.3445\\\cline{2-8}
+ & Feasible PGD ($\epsilon=0.50$, 20 steps) & 6.00\% & 92.59\% & 54.00\% & 43.04\% & \textbf{+49.55\%} & 4.2106\\\cline{2-8}
+ & Adaptive Unconstrained PGD ($\epsilon=0.25$) & 24.20\% & 86.57\% & 64.60\% & 37.39\% & +49.18\% & 2.3790\\\cline{2-8}
+ & XAI-Guided (Top-10, mag=1.00) & 89.00\% & 3.24\% & 90.20\% & 1.30\% & +1.94\% & 2.5492\\\cline{2-8}
+ & Black-Box Feasible Transfer ($\epsilon=0.50$) & 36.60\% & 76.85\% & 70.60\% & 25.22\% & \textbf{+51.63\%} & 2.5000\\\hline
+\multirow{8}{*}{Android APK} & Feasible FGSM ($\epsilon=0.05$) & 45.40\% & 50.60\% & 71.20\% & 5.84\% & +44.76\% & 0.4141\\\cline{2-8}
+ & Feasible FGSM ($\epsilon=0.15$) & 21.00\% & 81.55\% & 64.40\% & 14.94\% & \textbf{+66.61\%} & 1.2422\\\cline{2-8}
+ & Feasible FGSM ($\epsilon=0.25$) & 13.40\% & 88.39\% & 50.40\% & 36.04\% & +52.35\% & 2.0704\\\cline{2-8}
+ & Feasible PGD ($\epsilon=0.15$, 20 steps) & 19.20\% & 83.63\% & 60.80\% & 20.13\% & \textbf{+63.50\%} & 1.2020\\\cline{2-8}
+ & Feasible PGD ($\epsilon=0.50$, 20 steps) & 3.80\% & 96.73\% & 16.20\% & 82.14\% & +14.59\% & 3.8589\\\cline{2-8}
+ & Adaptive Unconstrained PGD ($\epsilon=0.25$) & 7.40\% & 93.15\% & 10.80\% & 87.66\% & +5.49\% & 2.3634\\\cline{2-8}
+ & XAI-Guided (Top-10, mag=1.00) & 63.60\% & 27.68\% & 70.60\% & 8.44\% & +19.24\% & 2.4791\\\cline{2-8}
+ & Black-Box Feasible Transfer ($\epsilon=0.50$) & 14.80\% & 86.01\% & 39.00\% & 55.84\% & +30.17\% & 2.5000\\\hline
+\end{tabularx}
+\caption{Adversarial evasion and defense evaluation on real held-out test samples ($N=500$ per platform)}\label{tab:attack_results}
+\end{table}
+
+Key empirical observations emerge from Table~\ref{tab:attack_results} and Figure~\ref{fig:asr_compare}:
+\begin{enumerate}
+\item \textbf{Strong Reduction in Feasible Evasion:} On Windows PE, feasible FGSM ($\epsilon=0.25$) evasion falls from 80.56\% to 20.00\% (+60.56\% reduction), and feasible PGD ($\epsilon=0.50$, 20 steps) falls from 92.59\% to 43.04\% (+49.55\% reduction). On Android APK, feasible FGSM ($\epsilon=0.15$) drops from 81.55\% to 14.94\% (+66.61\% reduction), and feasible PGD ($\epsilon=0.15$) drops from 83.63\% to 20.13\% (+63.50\% reduction).
+\item \textbf{Feasibility vs.\ Unconstrained Bounds:} Unconstrained adaptive white-box PGD achieves substantially higher ASR (e.g., 37.39\% vs.\ 12.61--43.04\% on Windows and 87.66\% on Android at $\epsilon=0.25$) precisely because it violates PE header and kernel syscall invariants. This confirms that evaluating malware defenses without domain projection exaggerates realistic evasion threats.
+\item \textbf{Transfer & XAI-Guided Resilience:} Black-box surrogate transfer at $\epsilon=0.50$ drops from 76.85\% to 25.22\% ASR on Windows (+51.63\% reduction) and from 86.01\% to 55.84\% on Android (+30.17\% reduction). Targeted XAI-guided attacks on top-10 features are suppressed to just 1.30\% ASR on Windows and 8.44\% on Android.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=11pt,
+    width=0.95\textwidth,
+    height=6.2cm,
+    ymin=0,
+    ymax=108,
+    ylabel={Attack Success Rate (\%)},
+    symbolic x coords={Win FGSM 0.25, Win PGD 0.50, Win Transfer, And FGSM 0.15, And PGD 0.15, And Transfer},
+    xtick=data,
+    x tick label style={font=\scriptsize, rotate=15, anchor=east},
+    legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2, font=\small},
+    nodes near coords,
+    every node near coord/.append style={font=\tiny, rotate=90, anchor=west},
+    ymajorgrids=true
+]
+\addplot coordinates {(Win FGSM 0.25,80.56) (Win PGD 0.50,92.59) (Win Transfer,76.85) (And FGSM 0.15,81.55) (And PGD 0.15,83.63) (And Transfer,86.01)};
+\addplot coordinates {(Win FGSM 0.25,20.00) (Win PGD 0.50,43.04) (Win Transfer,25.22) (And FGSM 0.15,14.94) (And PGD 0.15,20.13) (And Transfer,55.84)};
+\legend{Baseline Model ASR, Robust Model ASR}
+\end{axis}
+\end{tikzpicture}
+\caption{Attack Success Rate (ASR) comparison between baseline and adversarially hardened models across Windows PE and Android APK}\label{fig:asr_compare}
+\end{figure}
+
+\section{XAI Stability, Differential Privacy, and Certified Smoothing}
+\subsection{Explanation Stability Under Feasible PGD Attack}
+Integrated Gradients attributions were compared before and after 15-step feasible PGD perturbations ($\epsilon=0.50$). As summarized in Table~\ref{tab:xai_stability} and Figure~\ref{fig:stability}, Windows PE explanations preserve a mean cosine similarity of \textbf{0.7959}, Spearman rank correlation of \textbf{0.6880}, and Top-5 Jaccard overlap of \textbf{0.4962} with low Lipschitz sensitivity (0.2335). Android APK achieves a mean cosine similarity of \textbf{0.6469} and Spearman correlation of \textbf{0.4707}, reflecting the greater combinatorial sensitivity of 5-class multiclass syscall attributions.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{|X|c|c|}\hline
+\textbf{Explanation Stability Metric (Feasible PGD, $\epsilon=0.50$)} & \textbf{Windows PE} & \textbf{Android APK}\\\hline
+Mean Cosine Similarity ($\uparrow$) & \textbf{0.7959} & 0.6469\\\hline
+Mean Top-5 Jaccard Overlap ($\uparrow$) & \textbf{0.4962} & 0.3351\\\hline
+Mean Top-10 Jaccard Overlap ($\uparrow$) & \textbf{0.4383} & 0.3944\\\hline
+Mean Spearman Rank Correlation ($\uparrow$) & \textbf{0.6880} & 0.4707\\\hline
+Mean $L_1$ Attribution Drift ($\downarrow$) & 6.1996 & 9.7808\\\hline
+Mean $L_2$ Attribution Drift ($\downarrow$) & 0.9333 & 1.5282\\\hline
+Mean Lipschitz Sensitivity ($\downarrow$) & \textbf{0.2335} & 0.4189\\\hline
+\end{tabularx}
+\caption{Quantitative XAI attribution stability under 15-step feasible PGD ($\epsilon=0.50$)}\label{tab:xai_stability}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=14pt,
+    width=0.86\textwidth,
+    height=5.8cm,
+    ymin=0,
+    ymax=1.0,
+    ylabel={Stability Score (0--1)},
+    symbolic x coords={Cosine Sim., Top-5 Jaccard, Top-10 Jaccard, Spearman Corr.},
+    xtick=data,
+    x tick label style={font=\small},
+    legend style={at={(0.5,-0.2)}, anchor=north, legend columns=2, font=\small},
+    nodes near coords,
+    every node near coord/.append style={font=\scriptsize},
+    ymajorgrids=true
+]
+\addplot coordinates {(Cosine Sim.,0.7959) (Top-5 Jaccard,0.4962) (Top-10 Jaccard,0.4383) (Spearman Corr.,0.6880)};
+\addplot coordinates {(Cosine Sim.,0.6469) (Top-5 Jaccard,0.3351) (Top-10 Jaccard,0.3944) (Spearman Corr.,0.4707)};
+\legend{Windows PE (EMBER-100), Android APK (MalDroid-100)}
+\end{axis}
+\end{tikzpicture}
+\caption{Cross-platform Integrated Gradients stability metrics under feasible PGD ($\epsilon=0.50$)}\label{fig:stability}
+\end{figure}
+
+\subsection{Differential Privacy Trade-Off and Certified Smoothing}
+Table~\ref{tab:dp_tradeoff} reports the measured Laplace DP privacy--utility trade-off across $\epsilon \in [0.1, 10.0]$ ($C_{\mathrm{clip}}=0.50$, $\Delta_1=1.0$) on 100-dimensional attribution vectors. At strict budgets ($\epsilon=0.1$, Laplace scale $b=10.0$), heavy noise obscures fine-grained weights to prevent reconstruction; relaxing the budget to $\epsilon=10.0$ ($b=0.10$) progressively restores cosine similarity (0.0676) and Spearman rank alignment (0.0588) across 100 dimensions while \texttt{PrivacyAccountant} tracks sequential budget exhaustion under Advanced Composition.
+
+In addition, empirical verification of \texttt{CertifiedRandomizedSmoother} ($\sigma=0.04$, $n_0=20$, $n=100$, $\alpha=0.001$) yielded a \textbf{100.0\% certified rate} with \textbf{zero abstentions} and a mean certified $L_2$ radius of $R = 0.0600$ (rising to $R = 0.0750$ at $\sigma=0.05$).
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{|X|c|c|c|c|c|c|c|}\hline
+\textbf{DP Budget ($\epsilon$)} & \textbf{0.10} & \textbf{0.25} & \textbf{0.50} & \textbf{1.00} & \textbf{2.00} & \textbf{5.00} & \textbf{10.00}\\\hline
+Laplace Scale ($b = 2C/\epsilon$) & 10.00 & 4.00 & 2.00 & 1.00 & 0.50 & 0.20 & 0.10\\\hline
+Cosine Similarity & 0.0001 & 0.0106 & -0.0245 & 0.0279 & -0.0189 & 0.0408 & 0.0676\\\hline
+Top-10 Jaccard Overlap & 0.0524 & 0.0565 & 0.0555 & 0.0548 & 0.0492 & 0.0545 & 0.0565\\\hline
+Spearman Correlation & -0.0137 & -0.0065 & -0.0037 & 0.0297 & -0.0133 & 0.0330 & 0.0588\\\hline
+\end{tabularx}
+\caption{Laplace differential privacy scale and 100-feature explanation utility across $\epsilon \in [0.1, 10.0]$}\label{tab:dp_tradeoff}
+\end{table}
+
+\section{Interactive Security Console and Software Verification}
+To make ADV-XCMD actionable for SOC analysts, an interactive Streamlit dashboard (\texttt{adv\_xcmd/dashboard/app.py}) was built with three live workspaces and a persistent sidebar privacy telemetry monitor (tracking cumulative basic $\epsilon$ against the 10.0 budget across loaded checkpoints):
+\begin{enumerate}
+\item \textbf{Live Threat Scanner \& Model Arena:} Runs real-time PE and APK inference across Random Forest, XGBoost, and Stacking Ensembles, alongside local sample explanations and global feature rankings.
+\item \textbf{Attack Lab \& XAI Stability:} Allows analysts to select test binaries, configure FGSM, PGD, unconstrained adaptive PGD, or explanation-guided attacks ($\epsilon$, steps, top-$K$), and compare baseline vs.\ robust predictions and attribution stability side-by-side.
+\item \textbf{Privacy \& Certified Defense:} Provides an interactive $(\epsilon,\delta)$-DP noise injector (Laplace $L_1$ and Gaussian $L_2$), semantic security-domain bar charts, privacy--utility trade-off plots, and a Neyman--Pearson $R = \sigma\,\Phi^{-1}(\underline{p_A})$ certified-radius calculator.
+\end{enumerate}
+
+The entire codebase is backed by an automated \texttt{pytest} verification suite comprising \textbf{37 tests across 10 test modules} covering dataset loading, train-only scaling isolation, feasibility partition invariants, model restoration, attack bounds, Integrated Gradients/SHAP/stability evaluators, stateful privacy composition accounting, and dashboard asset integration.
+
+\begin{figure}[H]\centering
+\fbox{\parbox[c][2.2in][c]{0.85\textwidth}{\centering Insert a screenshot of the ADV-XCMD Streamlit Threat Intelligence Console here\\[0.3em](upload it to Overleaf as \texttt{console.png})}}
+\caption{ADV-XCMD Threat Intelligence Dashboard (\texttt{adv\_xcmd/dashboard/app.py})}\label{fig:console}
+\end{figure}
+
+% -------------------- CHAPTER 5 --------------------
+\chapter{CONCLUSION \& FUTURE SCOPE}
+
+\section{Conclusion}
+This project presented \textbf{ADV-XCMD}, an adversarially robust and differentially private explainable malware detection framework operating across Windows PE (EMBER 2018) and Android APK (CICMalDroid 2020) platforms. By enforcing physical-domain feasibility projectors (3 frozen and 28 monotonic features on Windows; 20 frozen syscalls and 23 monotonic features on Android), ADV-XCMD ensures adversarial evaluations reflect executable-preserving threats rather than corrupted inputs.
+
+Min--max feasible PGD adversarial training combined with Gaussian smoothing achieved substantial evasion reductions: feasible FGSM ($\epsilon=0.25$) ASR dropped by 60.56 percentage points on Windows (80.56\% to 20.00\%) with clean neural accuracy improving from 90.47\% to 90.87\%, while on Android feasible FGSM ($\epsilon=0.15$) ASR fell by 66.61 percentage points (81.55\% to 14.94\%) and feasible PGD ($\epsilon=0.15$) ASR fell by 63.50 points (83.63\% to 20.13\%). Simultaneously, Integrated Gradients attributions retained 0.7959 cosine similarity on Windows and 0.6469 on Android under feasible PGD ($\epsilon=0.50$), certified smoothing achieved 100\% certification at $R=0.0600$ ($\sigma=0.04$), and \texttt{ExplanationMasker} paired with \texttt{PrivacyAccountant} enforced formal $(\epsilon,\delta)$-DP at explanation release. The operational Streamlit console translates these mathematical guarantees into a practical workflow for SOC analysts.
+
+\section{Future Scope}
+Several concrete engineering extensions can further advance this work:
+\begin{itemize}
+\item \textbf{Dynamic Sandbox Telemetry:} Integrating automated Cuckoo/CAPE sandbox execution traces to enrich static PE features with behavioral runtime invariants.
+\item \textbf{Additional Binary Formats:} Extending the physical-domain feasibility projector architecture to Linux ELF and macOS Mach-O executables.
+\item \textbf{Certified Multiclass Scaling \& Hardware Acceleration:} Exporting \texttt{Windows100RobustNet} and \texttt{Android100RobustNet} to ONNX Runtime for sub-millisecond gateway inference and tightening certified smoothing bounds across full 5-class Android pipelines.
+\item \textbf{R\'enyi Differential Privacy (RDP) Accounting:} Integrating tighter RDP moments accounting into \texttt{PrivacyAccountant} to allow higher cumulative explanation query throughput under strict privacy budgets.
+\end{itemize}
+
+% -------------------- REFERENCES --------------------
+\begin{thebibliography}{12}
+\addcontentsline{toc}{chapter}{REFERENCES}
+\bibitem{agg} Aggarwal, A., \& Shikha. (n.d.). \textit{XC-MD: Explainable Cross-Platform Malware Detection Using Stacking Ensemble Learning}.
+\bibitem{anderson} Anderson, H. S., \& Roth, P. (2018). EMBER: An Open Dataset for Training Static PE Malware Machine Learning Models. \textit{arXiv preprint arXiv:1804.04637}.
+\bibitem{cohen} Cohen, J., Rosenfeld, E., \& Kolter, Z. (2019). Certified Adversarial Robustness via Randomized Smoothing. \textit{International Conference on Machine Learning (ICML)}, 1310--1320.
+\bibitem{dwork2010} Dwork, C., Rothblum, G. N., \& Vadhan, S. (2010). Boosting and Differential Privacy. \textit{IEEE 51st Annual Symposium on Foundations of Computer Science (FOCS)}, 51--60.
+\bibitem{dwork} Dwork, C., \& Roth, A. (2014). The Algorithmic Foundations of Differential Privacy. \textit{Foundations and Trends in Theoretical Computer Science}, 9(3--4), 211--407.
+\bibitem{goodfellow} Goodfellow, I. J., Shlens, J., \& Szegedy, C. (2015). Explaining and Harnessing Adversarial Examples. \textit{International Conference on Learning Representations (ICLR)}.
+\bibitem{lundberg} Lundberg, S. M., \& Lee, S.-I. (2017). A Unified Approach to Interpreting Model Predictions. \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 4765--4774.
+\bibitem{madry} Madry, A., Makelov, A., Schmidt, L., Tsipras, D., \& Vladu, A. (2018). Towards Deep Learning Models Resistant to Adversarial Attacks. \textit{International Conference on Learning Representations (ICLR)}.
+\bibitem{mahdavifar} Mahdavifar, S., Kadir, A. F. A., Fatemi, R., Alhadidi, D., \& Ghorbani, A. A. (2020). Dynamic Android Malware Category Classification Using Semi-Supervised Deep Learning. \textit{IEEE International Conference on Dependable, Autonomic and Secure Computing (DASC)}, 515--522.
+\bibitem{ribeiro} Ribeiro, M. T., Singh, S., \& Guestrin, C. (2016). ``Why Should I Trust You?'': Explaining the Predictions of Any Classifier. \textit{ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, 1135--1144.
+\bibitem{sundararajan} Sundararajan, M., Taly, A., \& Yan, Q. (2017). Axiomatic Attribution for Deep Networks. \textit{International Conference on Machine Learning (ICML)}, 3319--3328.
+\end{thebibliography}
+
+\end{document}

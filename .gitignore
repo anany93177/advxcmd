@@ -1,0 +1,47 @@
+# Python & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Environment & Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Duplicate archive backups & temporary scratch files
+*.zip
+scratch_audit.py
+inspect_maldroid.py
+inspect_notebooks.py
+reports/test_write.txt
+audit_results/
+
+# Heavy raw datasets & pretrained model binaries
+data/ember/*.csv
+data/maldroid/*.npy
+models/pretrained/
+reports/*_rf.pkl
+reports/*_xgb.pkl
+reports/*_gb.pkl
+
+# Generated diagram & report image dumps
+diagrams_and_graphs/
+report_diagrams_light/
+generate_all_diagrams.py
+generate_report_diagrams.py

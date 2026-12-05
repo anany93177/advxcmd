@@ -1,0 +1,27 @@
+{
+  "dataset": "Android APK - CICMalDroid 2020 (XC-MD 100-Feature Representation)",
+  "total_samples": 17935,
+  "train_samples": 15615,
+  "test_samples": 2320,
+  "dimension": 100,
+  "classes": {
+    "0": "Adware",
+    "1": "Banking",
+    "2": "SMS Malware",
+    "3": "Riskware",
+    "4": "Benign"
+  },
+  "partition_summary": {
+    "total": 100,
+    "manipulable_count": 80,
+    "frozen_count": 20,
+    "additive_monotonic_count": 23,
+    "partition_logic": "Manipulable (80) and Frozen (20) form a mutually exclusive, collectively exhaustive partition (80 + 20 = 100). Additive features (23) represent filesystem padding, network padding, and benign dummy activity/package lookups."
+  },
+  "frozen_tokens": [
+    "execve", "mprotect", "clone", "exit", "isAdminActive", "getDeviceId",
+    "getSubscriberId", "getLine1Number", "setpriority", "getpriority",
+    "chmod", "fchmod", "fchown32", "prctl", "sigaction", "sigaltstack",
+    "sigprocmask", "wait4", "statfs64", "flock"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "dataset": "CICMalDroid 2020 (Android APK)",
+  "version": "CICMalDroid 2020",
+  "total_features": 100,
+  "feature_partition_summary": {
+    "total": 100,
+    "manipulable_count": 27,
+    "frozen_count": 73,
+    "additive_monotonic_count": 24,
+    "partition_logic": "Manipulable (27) and Frozen (73) form a mutually exclusive, collectively exhaustive partition (27 + 73 = 100). Additive features (24) represent components, permissions, and sizes that can only increase under realistic non-destructive APK evasion constraints."
+  },
+  "classes": {
+    "0": "Adware",
+    "1": "Banking",
+    "2": "SMS Malware",
+    "3": "Riskware",
+    "4": "Benign"
+  },
+  "domains": {
+    "Process Execution & System Calls": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39],
+    "Financial & Surveillance Permissions": [41, 42, 43, 44, 45, 47, 48, 51, 52, 53, 58, 59],
+    "Persistence & Background Services": [46, 54, 60, 64, 65, 70, 71, 72, 73, 74, 89, 90],
+    "Network & C2 Communication": [20, 21, 22, 23, 40, 61, 62, 63, 81, 97],
+    "Dynamic Unpacking & Anti-Analysis": [0, 1, 10, 14, 16, 24, 25, 83, 84, 94, 95, 96, 99],
+    "Package Structural Integrity": [85, 86, 87, 88, 91, 92, 93]
+  },
+  "manipulable_indices": [
+    40, 60, 61, 62, 63, 64, 65, 68, 69,
+    70, 73, 74, 75, 76, 77, 78,
+    85, 86, 88, 89, 90, 91,
+    0, 16, 38,
+    98, 99
+  ],
+  "additive_indices": [
+    40, 60, 61, 62, 63, 64, 65, 68, 69,
+    70, 73, 74, 75, 76, 77, 78,
+    85, 86, 88, 89, 90, 91,
+    92, 93
+  ]
+}

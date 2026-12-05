@@ -1,0 +1,65 @@
+{
+    "dataset_overlap_audit": {
+        "seed": 42,
+        "n_samples": 2000,
+        "train_samples": 1400,
+        "val_samples": 200,
+        "test_samples": 400
+    },
+    "unconstrained_pgd_benchmark": [
+        {
+            "epsilon": 0.05,
+            "baseline_feasible_asr": 0.0,
+            "robust_feasible_asr": 0.0,
+            "baseline_unconstrained_asr": 0.0,
+            "robust_unconstrained_asr": 0.0,
+            "robust_unconstrained_aua": 100.0
+        },
+        {
+            "epsilon": 0.15,
+            "baseline_feasible_asr": 0.0,
+            "robust_feasible_asr": 0.0,
+            "baseline_unconstrained_asr": 0.0,
+            "robust_unconstrained_asr": 0.0,
+            "robust_unconstrained_aua": 100.0
+        },
+        {
+            "epsilon": 0.25,
+            "baseline_feasible_asr": 0.0,
+            "robust_feasible_asr": 0.0,
+            "baseline_unconstrained_asr": 2.500000037252903,
+            "robust_unconstrained_asr": 1.9999999552965164,
+            "robust_unconstrained_aua": 99.00000095367432
+        },
+        {
+            "epsilon": 0.5,
+            "baseline_feasible_asr": 5.000000074505806,
+            "robust_feasible_asr": 3.999999910593033,
+            "baseline_unconstrained_asr": 36.000001430511475,
+            "robust_unconstrained_asr": 33.000001311302185,
+            "robust_unconstrained_aua": 83.49999785423279
+        },
+        {
+            "epsilon": 1.0,
+            "baseline_feasible_asr": 49.50000047683716,
+            "robust_feasible_asr": 46.00000083446503,
+            "baseline_unconstrained_asr": 99.50000047683716,
+            "robust_unconstrained_asr": 98.50000143051147,
+            "robust_unconstrained_aua": 50.74999928474426
+        },
+        {
+            "epsilon": 2.0,
+            "baseline_feasible_asr": 100.0,
+            "robust_feasible_asr": 100.0,
+            "baseline_unconstrained_asr": 100.0,
+            "robust_unconstrained_asr": 100.0,
+            "robust_unconstrained_aua": 50.0
+        }
+    ],
+    "certified_randomized_smoothing_sample_audit": {
+        "sigma": 0.04,
+        "confidence_level": 0.999,
+        "mean_l2_radius": 0.060019000964825445,
+        "correctly_certified_rate": 1.0
+    }
+}
