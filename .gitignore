@@ -32,12 +32,12 @@ inspect_notebooks.py
 reports/test_write.txt
 audit_results/
 
-# Heavy raw datasets & pretrained model binaries
-data/ember/*.csv
-data/maldroid/*.npy
+# Heavy raw training datasets & pretrained model binaries
+data/ember/X_train_*.csv
+data/ember/y_train_*.csv
+data/maldroid/X_train_*.npy
+data/maldroid/y_train_*.npy
 models/pretrained/
-reports/*_rf.pkl
-reports/*_xgb.pkl
 reports/*_gb.pkl
 
 # Generated diagram & report image dumps

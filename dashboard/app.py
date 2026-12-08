@@ -5,9 +5,11 @@ SHAP Explanations, About) and adds a single unified Adversarial tab for evasion
 testing, robust defense comparison, XAI stability, and optional DP shielding.
 """
 
+import importlib.util
 import json
 import os
 import sys
+import types
 
 # Cap BLAS/OMP threads on Windows before importing heavy math libraries
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -33,10 +35,15 @@ for p in [SRC_DIR, PKG_DIR]:
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from adv_xcmd.attacks.attacks_100 import ExplanationGuidedAttack100, FGSM100, PGD100
+if importlib.util.find_spec("adv_xcmd") is None:
+    _pkg = types.ModuleType("adv_xcmd")
+    _pkg.__path__ = [PKG_DIR]
+    sys.modules["adv_xcmd"] = _pkg
+
+from adv_xcmd.attacks.attacks_100 import FGSM100, PGD100
 from adv_xcmd.explainer.explanation_masker import ExplanationMasker, PrivacyAccountant
 from adv_xcmd.explainer.stability_metrics import ExplanationStabilityEvaluator
-from adv_xcmd.explainer.xai_engine import IntegratedGradientsExplainer
+from adv_xcmd.explainer.xai_engine import IntegratedGradientsExplainer, LIMETabularExplainerWrapper
 from adv_xcmd.models.xcmd_100_net import (
     Android100BaselineNet,
     Android100RobustNet,
@@ -189,16 +196,22 @@ def load_system_assets():
     )
     a_rob_net.eval()
 
-    win_x_raw = pd.read_csv(os.path.join(data_dir, "ember", "X_test_selected_new.csv"), nrows=25).values
+    win_lime_bg = pd.read_csv(os.path.join(data_dir, "ember", "X_test_selected_new.csv"), nrows=200).values
+    win_x_raw = win_lime_bg[:25]
     win_y_raw = pd.read_csv(os.path.join(data_dir, "ember", "y_test_new.csv"), nrows=25).values.ravel().astype(int)
     win_x_scaled = win_scaler.transform(win_x_raw)
 
-    and_x_raw = np.load(os.path.join(data_dir, "maldroid", "X_test_final.npy"))[:25]
+    and_lime_bg = np.load(os.path.join(data_dir, "maldroid", "X_test_final.npy"))[:200]
+    and_x_raw = and_lime_bg[:25]
     and_y_raw = np.load(os.path.join(data_dir, "maldroid", "y_test_final.npy"))[:25].astype(int)
     and_x_scaled = and_scaler.transform(and_x_raw)
 
     explainer_w = shap.TreeExplainer(win_xgb)
     explainer_a = shap.TreeExplainer(and_xgb)
+    lime_w = LIMETabularExplainerWrapper(win_lime_bg, win_features, ["Benign", "Malicious"])
+    lime_a = LIMETabularExplainerWrapper(
+        and_lime_bg, and_features, ["Adware", "Banking Malware", "SMS Malware", "Riskware", "Benign"]
+    )
 
     return {
         "rep_dir": rep_dir,
@@ -225,6 +238,8 @@ def load_system_assets():
         "and_test_y": and_y_raw,
         "explainer_w": explainer_w,
         "explainer_a": explainer_a,
+        "lime_w": lime_w,
+        "lime_a": lime_a,
     }
 
 
@@ -280,40 +295,64 @@ def extract_shap_for_class(explainer, x_row: np.ndarray, pred_class: int) -> np.
     return sv[0]
 
 
-def predict_xai_detector(x_scaled: np.ndarray, platform: str, assets: dict):
-    """Run original XC-MD ensemble consensus (RF + XGB + BaseNet) and SHAP."""
+def predict_ensemble_proba(X_raw: np.ndarray, platform: str, assets: dict) -> np.ndarray:
+    """Compute batched ensemble probabilities (0.45 XGB + 0.35 RF + 0.20 BaseNet)."""
+    X_raw = np.asarray(X_raw, dtype=np.float32)
     if platform == "android":
-        rf_p = assets["and_rf"].predict_proba(x_scaled)[0]
-        xgb_p = assets["and_xgb"].predict_proba(x_scaled)[0]
+        rf_p = assets["and_rf"].predict_proba(X_raw)
+        xgb_p = assets["and_xgb"].predict_proba(X_raw)
+        x_scaled = assets["and_scaler"].transform(X_raw)
         with torch.no_grad():
             dnn_p = torch.softmax(
                 assets["a_base_net"](torch.tensor(x_scaled, dtype=torch.float32)), dim=-1
-            )[0].numpy()
-        conf = 0.45 * xgb_p + 0.35 * rf_p + 0.20 * dnn_p
-        pred = int(np.argmax(conf))
-        shap_vals = extract_shap_for_class(assets["explainer_a"], x_scaled, pred)
+            ).numpy()
     else:
-        rf_p = assets["win_rf"].predict_proba(x_scaled)[0]
-        xgb_p = assets["win_xgb"].predict_proba(x_scaled)[0]
+        rf_p = assets["win_rf"].predict_proba(X_raw)
+        xgb_p = assets["win_xgb"].predict_proba(X_raw)
+        x_scaled = assets["win_scaler"].transform(X_raw)
         with torch.no_grad():
             dnn_p = torch.softmax(
                 assets["w_base_net"](torch.tensor(x_scaled, dtype=torch.float32)), dim=-1
-            )[0].numpy()
-        conf = 0.45 * xgb_p + 0.35 * rf_p + 0.20 * dnn_p
-        pred = int(np.argmax(conf))
-        shap_vals = extract_shap_for_class(assets["explainer_w"], x_scaled, pred)
-
-    return pred, conf, shap_vals
+            ).numpy()
+    return 0.45 * xgb_p + 0.35 * rf_p + 0.20 * dnn_p
 
 
-def prepare_uploaded_vector(df: pd.DataFrame, scaler, expected_dim: int = 100) -> np.ndarray:
-    """Normalize uploaded 1D feature CSV to scaled (1, 100) vector."""
+def predict_xai_detector(x_raw: np.ndarray, platform: str, assets: dict):
+    """Run original XC-MD ensemble consensus (RF + XGB + BaseNet) with SHAP + LIME.
+
+    Tree models (RF, XGB) and TreeSHAP operate on unscaled `x_raw` (as trained),
+    while PyTorch BaseNet receives standardized features via the platform scaler.
+    """
+    conf = predict_ensemble_proba(x_raw, platform, assets)[0]
+    pred = int(np.argmax(conf))
+    shap_explainer = assets["explainer_a"] if platform == "android" else assets["explainer_w"]
+    shap_vals = extract_shap_for_class(shap_explainer, x_raw, pred)
+
+    lime_wrapper = assets["lime_a"] if platform == "android" else assets["lime_w"]
+    try:
+        lime_res = lime_wrapper.explain_instance(
+            x_raw[0],
+            lambda arr: predict_ensemble_proba(arr, platform, assets),
+            target_class=pred,
+            num_features=10,
+            num_samples=300,
+        )
+        lime_rules = lime_res["rules"]
+    except Exception:
+        lime_rules = []
+
+    return pred, conf, shap_vals, lime_rules
+
+
+def prepare_uploaded_vector(df: pd.DataFrame, scaler=None, expected_dim: int = 100) -> np.ndarray:
+    """Normalize uploaded 1D feature CSV to (1, 100) vector (optionally scaled)."""
     vals = df.values.flatten().astype(float)
     if len(vals) > expected_dim:
         vals = vals[:expected_dim]
     elif len(vals) < expected_dim:
         vals = np.pad(vals, (0, expected_dim - len(vals)))
-    return scaler.transform(vals.reshape(1, -1))
+    vec = vals.reshape(1, -1)
+    return scaler.transform(vec) if scaler is not None else vec
 
 
 def set_dark_style():
@@ -381,7 +420,41 @@ def make_shap_chart(shap_values, feature_names, pred_class):
     ax.set_yticklabels(top_names[::-1], fontsize=9, color="#cbd5e1")
     ax.axvline(x=0, color="#8899A6", linewidth=0.8)
     ax.set_xlabel("SHAP value (impact on prediction)", fontsize=9, color="#8899A6")
-    ax.set_title(f"Feature Importance — {pred_class}", fontsize=11, fontweight="600", color="#ffffff", pad=10)
+    ax.set_title(f"SHAP Feature Importance — {pred_class}", fontsize=11, fontweight="600", color="#ffffff", pad=10)
+
+    red_p = mpatches.Patch(color="#E63946", label=f"Toward {pred_class}")
+    green_p = mpatches.Patch(color="#2A9D8F", label=f"Away from {pred_class}")
+    ax.legend(
+        handles=[red_p, green_p],
+        fontsize=8,
+        loc="lower right",
+        facecolor="#0D1B2A",
+        edgecolor="#1e3a5f",
+        labelcolor="#8899A6",
+    )
+    ax.grid(axis="x", alpha=0.3)
+    ax.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout(pad=1.2)
+    return fig
+
+
+def make_lime_chart(lime_rules, pred_class):
+    """Plot top local LIME rule weights in dark XC-MD styling."""
+    set_dark_style()
+    sorted_rules = sorted(lime_rules, key=lambda r: abs(r[1]), reverse=True)[:10]
+    labels = [r[0] for r in sorted_rules][::-1]
+    vals = [r[1] for r in sorted_rules][::-1]
+
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    fig.patch.set_facecolor("#0a1520")
+
+    colors = ["#E63946" if v > 0 else "#2A9D8F" for v in vals]
+    ax.barh(range(len(vals)), vals, color=colors, edgecolor="#1e3a5f", height=0.6, linewidth=0.5)
+    ax.set_yticks(range(len(vals)))
+    ax.set_yticklabels(labels, fontsize=8.5, color="#cbd5e1")
+    ax.axvline(x=0, color="#8899A6", linewidth=0.8)
+    ax.set_xlabel("LIME local rule weight", fontsize=9, color="#8899A6")
+    ax.set_title(f"LIME Local Rules — {pred_class}", fontsize=11, fontweight="600", color="#ffffff", pad=10)
 
     red_p = mpatches.Patch(color="#E63946", label=f"Toward {pred_class}")
     green_p = mpatches.Patch(color="#2A9D8F", label=f"Away from {pred_class}")
@@ -487,6 +560,30 @@ def show_verdict(pred, confidence, classes_dict, risk_dict, model_label="XC-MD E
         st.metric("Model", model_label)
 
 
+def render_detection_results(pred, conf, shap_vals, lime_rules, feature_names, classes_dict, colors_dict, risk_dict):
+    """Render verdict banner, class confidence, SHAP importance, and LIME local rules."""
+    show_verdict(pred, conf, classes_dict, risk_dict)
+    st.markdown("---")
+    fig1 = make_confidence_chart(conf, classes_dict, colors_dict)
+    st.pyplot(fig1)
+    plt.close(fig1)
+
+    st.markdown("---")
+    st.markdown("**🔍 Explainable AI (SHAP & LIME)**")
+    c_shap, c_lime = st.columns(2)
+    with c_shap:
+        fig2 = make_shap_chart(shap_vals, feature_names, classes_dict[pred])
+        st.pyplot(fig2)
+        plt.close(fig2)
+    with c_lime:
+        if lime_rules:
+            fig3 = make_lime_chart(lime_rules, classes_dict[pred])
+            st.pyplot(fig3)
+            plt.close(fig3)
+        else:
+            st.info("LIME rules unavailable for this sample.")
+
+
 # -----------------------------------------------------------------------------
 # HEADER (Original XC-MD Look + Adversarial Pill)
 # -----------------------------------------------------------------------------
@@ -545,27 +642,11 @@ def main():
 
         with col_left:
             st.markdown("**Input Android Sample**")
-            and_source = st.radio(
-                "Sample Source",
-                ["Built-in CICMalDroid Sample", "Upload Feature CSV"],
-                horizontal=True,
-                key="and_src",
+            android_file = st.file_uploader(
+                "System call frequency vector (.csv)",
+                type=["csv"],
+                key="android_upload",
             )
-            android_file = None
-            and_idx = 0
-            if and_source == "Upload Feature CSV":
-                android_file = st.file_uploader(
-                    "System call frequency vector (.csv)",
-                    type=["csv"],
-                    key="android_upload",
-                )
-            else:
-                and_opts = [
-                    f"Sample #{i} ({ANDROID_CLASSES[int(assets['and_test_y'][i])]})"
-                    for i in range(len(assets["and_test_y"]))
-                ]
-                sel_a = st.selectbox("Select CICMalDroid Test Sample", and_opts, key="and_sample_sel")
-                and_idx = int(sel_a.split("#")[1].split(" ")[0])
 
             st.markdown(
                 """
@@ -595,34 +676,23 @@ def main():
 
         with col_right:
             if analyze_android:
-                if and_source == "Upload Feature CSV" and android_file is None:
+                if android_file is None:
                     st.warning("⚠️ Please upload a CSV file first.")
                 else:
                     try:
                         with st.spinner("Analyzing APK..."):
-                            if and_source == "Upload Feature CSV":
-                                df = pd.read_csv(android_file, header=None)
-                                x_vec = prepare_uploaded_vector(df, assets["and_scaler"], 100)
-                            else:
-                                x_vec = assets["and_test_x"][and_idx : and_idx + 1]
-                            pred, conf, shap_vals = predict_xai_detector(x_vec, "android", assets)
-                            st.session_state["and_res"] = (pred, conf, shap_vals)
+                            df = pd.read_csv(android_file, header=None)
+                            x_vec = prepare_uploaded_vector(df, expected_dim=100)
+                            pred, conf, shap_vals, lime_rules = predict_xai_detector(x_vec, "android", assets)
+                            st.session_state["and_res"] = (pred, conf, shap_vals, lime_rules)
                     except Exception as e:
                         st.error(f"❌ Error: {e}")
 
             if "and_res" in st.session_state:
-                pred, conf, shap_vals = st.session_state["and_res"]
-                show_verdict(pred, conf, ANDROID_CLASSES, ANDROID_RISK)
-                st.markdown("---")
-                c1, c2 = st.columns(2)
-                with c1:
-                    fig1 = make_confidence_chart(conf, ANDROID_CLASSES, ANDROID_COLORS)
-                    st.pyplot(fig1)
-                    plt.close(fig1)
-                with c2:
-                    fig2 = make_shap_chart(shap_vals, assets["and_features"], ANDROID_CLASSES[pred])
-                    st.pyplot(fig2)
-                    plt.close(fig2)
+                pred, conf, shap_vals, lime_rules = st.session_state["and_res"]
+                render_detection_results(
+                    pred, conf, shap_vals, lime_rules, assets["and_features"], ANDROID_CLASSES, ANDROID_COLORS, ANDROID_RISK
+                )
             else:
                 st.markdown(
                     """
@@ -630,7 +700,7 @@ def main():
                             padding:44px;text-align:center;margin-top:12px">
                     <div style="font-size:38px;margin-bottom:10px">🔍</div>
                     <div style="font-size:14px;color:#8899A6">
-                        Select a sample or upload a feature CSV and click <b>Analyze APK</b>
+                        Upload a feature CSV and click <b>Analyze APK</b>
                     </div>
                     <div style="font-size:11px;color:#475569;margin-top:6px">
                         XC-MD will classify the Android family and explain top syscall drivers
@@ -648,27 +718,11 @@ def main():
 
         with col_left:
             st.markdown("**Input Windows PE Sample**")
-            win_source = st.radio(
-                "Sample Source",
-                ["Built-in EMBER Sample", "Upload Feature CSV"],
-                horizontal=True,
-                key="win_src",
+            windows_file = st.file_uploader(
+                "PE file feature vector (.csv)",
+                type=["csv"],
+                key="windows_upload",
             )
-            windows_file = None
-            win_idx = 0
-            if win_source == "Upload Feature CSV":
-                windows_file = st.file_uploader(
-                    "PE file feature vector (.csv)",
-                    type=["csv"],
-                    key="windows_upload",
-                )
-            else:
-                win_opts = [
-                    f"Sample #{i} ({WINDOWS_CLASSES[int(assets['win_test_y'][i])]})"
-                    for i in range(len(assets["win_test_y"]))
-                ]
-                sel_w = st.selectbox("Select EMBER Test Sample", win_opts, key="win_sample_sel")
-                win_idx = int(sel_w.split("#")[1].split(" ")[0])
 
             st.markdown(
                 """
@@ -698,34 +752,23 @@ def main():
 
         with col_right:
             if analyze_windows:
-                if win_source == "Upload Feature CSV" and windows_file is None:
+                if windows_file is None:
                     st.warning("⚠️ Please upload a CSV file first.")
                 else:
                     try:
                         with st.spinner("Analyzing EXE..."):
-                            if win_source == "Upload Feature CSV":
-                                df = pd.read_csv(windows_file, header=None)
-                                x_vec = prepare_uploaded_vector(df, assets["win_scaler"], 100)
-                            else:
-                                x_vec = assets["win_test_x"][win_idx : win_idx + 1]
-                            pred, conf, shap_vals = predict_xai_detector(x_vec, "windows", assets)
-                            st.session_state["win_res"] = (pred, conf, shap_vals)
+                            df = pd.read_csv(windows_file, header=None)
+                            x_vec = prepare_uploaded_vector(df, expected_dim=100)
+                            pred, conf, shap_vals, lime_rules = predict_xai_detector(x_vec, "windows", assets)
+                            st.session_state["win_res"] = (pred, conf, shap_vals, lime_rules)
                     except Exception as e:
                         st.error(f"❌ Error: {e}")
 
             if "win_res" in st.session_state:
-                pred, conf, shap_vals = st.session_state["win_res"]
-                show_verdict(pred, conf, WINDOWS_CLASSES, WINDOWS_RISK)
-                st.markdown("---")
-                c1, c2 = st.columns(2)
-                with c1:
-                    fig1 = make_confidence_chart(conf, WINDOWS_CLASSES, WINDOWS_COLORS)
-                    st.pyplot(fig1)
-                    plt.close(fig1)
-                with c2:
-                    fig2 = make_shap_chart(shap_vals, assets["win_features"], WINDOWS_CLASSES[pred])
-                    st.pyplot(fig2)
-                    plt.close(fig2)
+                pred, conf, shap_vals, lime_rules = st.session_state["win_res"]
+                render_detection_results(
+                    pred, conf, shap_vals, lime_rules, assets["win_features"], WINDOWS_CLASSES, WINDOWS_COLORS, WINDOWS_RISK
+                )
             else:
                 st.markdown(
                     """
@@ -733,7 +776,7 @@ def main():
                             padding:44px;text-align:center;margin-top:12px">
                     <div style="font-size:38px;margin-bottom:10px">🔍</div>
                     <div style="font-size:14px;color:#8899A6">
-                        Select a sample or upload a feature CSV and click <b>Analyze EXE</b>
+                        Upload a feature CSV and click <b>Analyze EXE</b>
                     </div>
                     <div style="font-size:11px;color:#475569;margin-top:6px">
                         XC-MD will classify the PE binary and explain top structural features
@@ -759,21 +802,21 @@ def main():
             is_win = "Windows" in adv_platform
             plat_key = "windows" if is_win else "android"
             class_map = WINDOWS_CLASSES if is_win else ANDROID_CLASSES
-            test_x = assets["win_test_x"] if is_win else assets["and_test_x"]
-            test_y = assets["win_test_y"] if is_win else assets["and_test_y"]
+            scaler = assets["win_scaler"] if is_win else assets["and_scaler"]
             feat_names = assets["win_features"] if is_win else assets["and_features"]
 
-            adv_opts = [f"Sample #{i} ({class_map[int(test_y[i])]})" for i in range(len(test_y))]
-            sel_adv = st.selectbox("Select Test Sample", adv_opts, key="adv_sample_sel")
-            adv_idx = int(sel_adv.split("#")[1].split(" ")[0])
+            upload_label = "PE file feature vector (.csv)" if is_win else "System call frequency vector (.csv)"
+            adv_file = st.file_uploader(
+                upload_label,
+                type=["csv"],
+                key="adv_upload",
+            )
 
             att_method = st.selectbox(
                 "Attack Vector",
                 [
                     "FGSM (Feasible OS-Constrained)",
                     "PGD (Feasible OS-Constrained)",
-                    "Adaptive White-Box PGD (Unconstrained)",
-                    "Explanation-Guided Attack (XAI)",
                 ],
                 key="adv_method",
             )
@@ -781,7 +824,7 @@ def main():
             epsilon = st.slider("Perturbation Budget (ε)", 0.05, 0.50, default_eps, 0.05, key="adv_eps")
 
             pgd_steps = 15
-            if "PGD" in att_method or "Adaptive" in att_method:
+            if "PGD" in att_method:
                 pgd_steps = st.slider("PGD Steps", 5, 25, 15, 5, key="adv_steps")
 
             use_dp = st.checkbox("Enable (ε, δ)-DP Explanation Shield", value=True, key="adv_dp_toggle")
@@ -796,76 +839,79 @@ def main():
 
         with col_right:
             if run_adv:
-                with st.spinner("Generating adversarial perturbation and testing Baseline vs Robust defender..."):
-                    base_net = assets["w_base_net"] if is_win else assets["a_base_net"]
-                    rob_net = assets["w_rob_net"] if is_win else assets["a_rob_net"]
+                if adv_file is None:
+                    st.warning("⚠️ Please upload a CSV file first.")
+                else:
+                    try:
+                        with st.spinner("Generating adversarial perturbation and testing Baseline vs Robust defender..."):
+                            base_net = assets["w_base_net"] if is_win else assets["a_base_net"]
+                            rob_net = assets["w_rob_net"] if is_win else assets["a_rob_net"]
 
-                    x_clean = torch.tensor(test_x[adv_idx : adv_idx + 1], dtype=torch.float32)
-                    y_true = int(test_y[adv_idx])
-                    y_t = torch.tensor([y_true], dtype=torch.long)
+                            df = pd.read_csv(adv_file, header=None)
+                            x_vec = prepare_uploaded_vector(df, scaler, 100)
+                            x_clean = torch.tensor(x_vec, dtype=torch.float32)
 
-                    ig = IntegratedGradientsExplainer(base_net, steps=15, feature_names=feat_names)
-                    attr_clean = ig.attribute(x_clean, target_class=y_true)[0]
+                            with torch.no_grad():
+                                b_clean_p = torch.softmax(base_net(x_clean), dim=-1)[0].numpy()
+                                r_clean_p = torch.softmax(rob_net(x_clean), dim=-1)[0].numpy()
 
-                    if "FGSM" in att_method:
-                        x_adv = FGSM100(base_net, platform=plat_key, epsilon=epsilon, feasible=True).generate(x_clean, y_t)
-                    elif "PGD (Feasible" in att_method:
-                        x_adv = PGD100(
-                            base_net, platform=plat_key, epsilon=epsilon, alpha=epsilon / 5, steps=pgd_steps, feasible=True
-                        ).generate(x_clean, y_t)
-                    elif "Adaptive" in att_method:
-                        x_adv = PGD100(
-                            base_net, platform=plat_key, epsilon=epsilon, alpha=epsilon / 5, steps=pgd_steps, feasible=False
-                        ).generate(x_clean, y_t)
-                    else:
-                        x_adv = ExplanationGuidedAttack100(
-                            base_net, platform=plat_key, top_k=10, perturbation_magnitude=epsilon * 2.0
-                        ).generate(x_clean, attr_clean[np.newaxis, :])
+                            y_true = int(np.argmax(b_clean_p))
+                            y_t = torch.tensor([y_true], dtype=torch.long)
 
-                    with torch.no_grad():
-                        b_clean_p = torch.softmax(base_net(x_clean), dim=-1)[0].numpy()
-                        b_adv_p = torch.softmax(base_net(x_adv), dim=-1)[0].numpy()
-                        r_clean_p = torch.softmax(rob_net(x_clean), dim=-1)[0].numpy()
-                        r_adv_p = torch.softmax(rob_net(x_adv), dim=-1)[0].numpy()
+                            ig = IntegratedGradientsExplainer(base_net, steps=15, feature_names=feat_names)
+                            attr_clean = ig.attribute(x_clean, target_class=y_true)[0]
 
-                    attr_adv = ig.attribute(x_adv, target_class=y_true)[0]
-                    evaluator = ExplanationStabilityEvaluator()
-                    cos_sim = evaluator.cosine_similarity(attr_clean, attr_adv)
+                            if "FGSM" in att_method:
+                                x_adv = FGSM100(base_net, platform=plat_key, epsilon=epsilon, feasible=True).generate(x_clean, y_t)
+                            else:
+                                x_adv = PGD100(
+                                    base_net, platform=plat_key, epsilon=epsilon, alpha=epsilon / 5, steps=pgd_steps, feasible=True
+                                ).generate(x_clean, y_t)
 
-                    attr_dp = None
-                    acct_res = None
-                    if use_dp:
-                        masker = ExplanationMasker(
-                            dp_epsilon=dp_eps, dp_delta=1e-5, clip_bound=0.50, noise_mechanism="laplace", platform=plat_key
-                        )
-                        q_id = f"q_{len(st.session_state.privacy_accountant.query_history) + 1}"
-                        protected = masker.get_protected_explanation(attr_clean, top_k=10, query_id=q_id)
-                        attr_dp = protected["protected_attributions"]
-                        acct_res = st.session_state.privacy_accountant.record_query(q_id, dp_eps, 0.50)
+                            with torch.no_grad():
+                                b_adv_p = torch.softmax(base_net(x_adv), dim=-1)[0].numpy()
+                                r_adv_p = torch.softmax(rob_net(x_adv), dim=-1)[0].numpy()
 
-                    diff = (x_adv - x_clean)[0].numpy()
-                    st.session_state["adv_last"] = {
-                        "is_win": is_win,
-                        "plat_label": "Windows PE" if is_win else "Android APK",
-                        "class_map": class_map,
-                        "feat_names": feat_names,
-                        "y_true": y_true,
-                        "b_clean": int(np.argmax(b_clean_p)),
-                        "b_clean_conf": float(np.max(b_clean_p)) * 100,
-                        "b_adv": int(np.argmax(b_adv_p)),
-                        "b_adv_conf": float(np.max(b_adv_p)) * 100,
-                        "r_clean": int(np.argmax(r_clean_p)),
-                        "r_clean_conf": float(np.max(r_clean_p)) * 100,
-                        "r_adv": int(np.argmax(r_adv_p)),
-                        "r_adv_conf": float(np.max(r_adv_p)) * 100,
-                        "l2_dist": float(np.linalg.norm(diff)),
-                        "n_mod": int(np.sum(np.abs(diff) > 1e-5)),
-                        "cos_sim": float(cos_sim),
-                        "attr_clean": attr_clean,
-                        "attr_adv": attr_adv,
-                        "attr_dp": attr_dp,
-                        "acct_res": acct_res,
-                    }
+                            attr_adv = ig.attribute(x_adv, target_class=y_true)[0]
+                            evaluator = ExplanationStabilityEvaluator()
+                            cos_sim = evaluator.cosine_similarity(attr_clean, attr_adv)
+
+                            attr_dp = None
+                            acct_res = None
+                            if use_dp:
+                                masker = ExplanationMasker(
+                                    dp_epsilon=dp_eps, dp_delta=1e-5, clip_bound=0.50, noise_mechanism="laplace", platform=plat_key
+                                )
+                                q_id = f"q_{len(st.session_state.privacy_accountant.query_history) + 1}"
+                                protected = masker.get_protected_explanation(attr_clean, top_k=10, query_id=q_id)
+                                attr_dp = protected["protected_attributions"]
+                                acct_res = st.session_state.privacy_accountant.record_query(q_id, dp_eps, 0.50)
+
+                            diff = (x_adv - x_clean)[0].numpy()
+                            st.session_state["adv_last"] = {
+                                "is_win": is_win,
+                                "plat_label": "Windows PE" if is_win else "Android APK",
+                                "class_map": class_map,
+                                "feat_names": feat_names,
+                                "y_true": y_true,
+                                "b_clean": int(np.argmax(b_clean_p)),
+                                "b_clean_conf": float(np.max(b_clean_p)) * 100,
+                                "b_adv": int(np.argmax(b_adv_p)),
+                                "b_adv_conf": float(np.max(b_adv_p)) * 100,
+                                "r_clean": int(np.argmax(r_clean_p)),
+                                "r_clean_conf": float(np.max(r_clean_p)) * 100,
+                                "r_adv": int(np.argmax(r_adv_p)),
+                                "r_adv_conf": float(np.max(r_adv_p)) * 100,
+                                "l2_dist": float(np.linalg.norm(diff)),
+                                "n_mod": int(np.sum(np.abs(diff) > 1e-5)),
+                                "cos_sim": float(cos_sim),
+                                "attr_clean": attr_clean,
+                                "attr_adv": attr_adv,
+                                "attr_dp": attr_dp,
+                                "acct_res": acct_res,
+                            }
+                    except Exception as e:
+                        st.error(f"❌ Error: {e}")
 
             if "adv_last" in st.session_state:
                 res = st.session_state["adv_last"]
@@ -931,7 +977,7 @@ def main():
                             padding:32px;text-align:center;margin-bottom:16px">
                     <div style="font-size:32px;margin-bottom:8px">🛡️</div>
                     <div style="font-size:14px;color:#8899A6">
-                        Configure an attack on the left and click <b>Run Adversarial Attack &amp; Defense</b>
+                        Upload a feature CSV, configure an attack on the left, and click <b>Run Adversarial Attack &amp; Defense</b>
                     </div>
                     <div style="font-size:11px;color:#475569;margin-top:6px">
                         Compare Undefended Baseline vs Adversarially Hardened Model under real OS constraints
