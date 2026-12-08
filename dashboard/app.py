@@ -5,7 +5,6 @@ SHAP Explanations, About) and adds a single unified Adversarial tab for evasion
 testing, robust defense comparison, XAI stability, and optional DP shielding.
 """
 
-import importlib.util
 import json
 import os
 import sys
@@ -35,10 +34,15 @@ for p in [SRC_DIR, PKG_DIR]:
     if p not in sys.path:
         sys.path.insert(0, p)
 
-if importlib.util.find_spec("adv_xcmd") is None:
-    _pkg = types.ModuleType("adv_xcmd")
-    _pkg.__path__ = [PKG_DIR]
-    sys.modules["adv_xcmd"] = _pkg
+if "adv_xcmd" not in sys.modules:
+    try:
+        import adv_xcmd  # noqa: F401
+    except ImportError:
+        _pkg = types.ModuleType("adv_xcmd")
+        _pkg.__path__ = [PKG_DIR]
+        _pkg.__file__ = os.path.join(PKG_DIR, "__init__.py")
+        _pkg.__package__ = "adv_xcmd"
+        sys.modules["adv_xcmd"] = _pkg
 
 from adv_xcmd.attacks.attacks_100 import FGSM100, PGD100
 from adv_xcmd.explainer.explanation_masker import ExplanationMasker, PrivacyAccountant
