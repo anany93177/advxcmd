@@ -17,7 +17,6 @@ os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["NUMEXPR_NUM_THREADS"] = "1"
 os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
 
-import joblib
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
@@ -48,6 +47,11 @@ from adv_xcmd.attacks.attacks_100 import FGSM100, PGD100
 from adv_xcmd.explainer.explanation_masker import ExplanationMasker, PrivacyAccountant
 from adv_xcmd.explainer.stability_metrics import ExplanationStabilityEvaluator
 from adv_xcmd.explainer.xai_engine import IntegratedGradientsExplainer, LIMETabularExplainerWrapper
+from adv_xcmd.models.portable_models import (
+    PortableRandomForest,
+    PortableStandardScaler,
+    load_portable_xgb,
+)
 from adv_xcmd.models.xcmd_100_net import (
     Android100BaselineNet,
     Android100RobustNet,
@@ -168,35 +172,35 @@ def load_system_assets():
     with open(os.path.join(data_dir, "maldroid", "top_feature_names.json"), "r") as f:
         and_features = json.load(f)
 
-    win_scaler = joblib.load(os.path.join(rep_dir, "windows_scaler.pkl"))
-    and_scaler = joblib.load(os.path.join(rep_dir, "android_scaler.pkl"))
+    win_scaler = PortableStandardScaler.load(os.path.join(rep_dir, "windows_scaler_portable.npz"))
+    and_scaler = PortableStandardScaler.load(os.path.join(rep_dir, "android_scaler_portable.npz"))
 
-    win_rf = joblib.load(os.path.join(rep_dir, "windows_rf.pkl"))
-    win_xgb = joblib.load(os.path.join(rep_dir, "windows_xgb.pkl"))
-    and_rf = joblib.load(os.path.join(rep_dir, "android_rf.pkl"))
-    and_xgb = joblib.load(os.path.join(rep_dir, "android_xgb.pkl"))
+    win_rf = PortableRandomForest.load(os.path.join(rep_dir, "windows_rf_portable.npz"))
+    win_xgb = load_portable_xgb(os.path.join(rep_dir, "windows_xgb.json"))
+    and_rf = PortableRandomForest.load(os.path.join(rep_dir, "android_rf_portable.npz"))
+    and_xgb = load_portable_xgb(os.path.join(rep_dir, "android_xgb.json"))
 
     w_base_net = Windows100BaselineNet()
     w_base_net.load_state_dict(
-        torch.load(os.path.join(rep_dir, "weights_windows_base.pt"), map_location="cpu")
+        torch.load(os.path.join(rep_dir, "weights_windows_base.pt"), map_location="cpu", weights_only=True)
     )
     w_base_net.eval()
 
     w_rob_net = Windows100RobustNet()
     w_rob_net.load_state_dict(
-        torch.load(os.path.join(rep_dir, "weights_windows_robust.pt"), map_location="cpu")
+        torch.load(os.path.join(rep_dir, "weights_windows_robust.pt"), map_location="cpu", weights_only=True)
     )
     w_rob_net.eval()
 
     a_base_net = Android100BaselineNet()
     a_base_net.load_state_dict(
-        torch.load(os.path.join(rep_dir, "weights_android_base.pt"), map_location="cpu")
+        torch.load(os.path.join(rep_dir, "weights_android_base.pt"), map_location="cpu", weights_only=True)
     )
     a_base_net.eval()
 
     a_rob_net = Android100RobustNet()
     a_rob_net.load_state_dict(
-        torch.load(os.path.join(rep_dir, "weights_android_robust.pt"), map_location="cpu")
+        torch.load(os.path.join(rep_dir, "weights_android_robust.pt"), map_location="cpu", weights_only=True)
     )
     a_rob_net.eval()
 
