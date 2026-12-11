@@ -44,7 +44,12 @@ if "adv_xcmd" not in sys.modules:
         sys.modules["adv_xcmd"] = _pkg
 
 from adv_xcmd.attacks.attacks_100 import FGSM100, PGD100
-from adv_xcmd.explainer.explanation_masker import ExplanationMasker, PrivacyAccountant
+from adv_xcmd.explainer.explanation_masker import (
+    ANDROID_100_SEMANTIC_DOMAINS,
+    PE_100_SEMANTIC_DOMAINS,
+    ExplanationMasker,
+    PrivacyAccountant,
+)
 from adv_xcmd.explainer.stability_metrics import ExplanationStabilityEvaluator
 from adv_xcmd.explainer.xai_engine import IntegratedGradientsExplainer, LIMETabularExplainerWrapper
 from adv_xcmd.models.portable_models import (
@@ -480,29 +485,98 @@ def make_lime_chart(lime_rules, pred_class):
     return fig
 
 
-def make_adv_attribution_chart(attr_clean, attr_adv, feature_names, attr_dp=None):
+def format_feature_label(feat_name: str, is_win: bool) -> str:
+    """Attach a concise semantic domain tag to raw EMBER feature IDs for readability."""
+    if is_win and feat_name.startswith("F") and feat_name[1:].isdigit():
+        idx = int(feat_name[1:])
+        if idx < 128:
+            tag = "Meta"
+        elif idx < 256:
+            tag = "Header"
+        elif idx < 512:
+            tag = "Entropy"
+        elif idx < 616:
+            tag = "Strings"
+        elif idx < 700:
+            tag = "Sections"
+        else:
+            tag = "Imports/API"
+        return f"{feat_name} ({tag})"
+    return feat_name
+
+
+def compute_semantic_domain_scores(attr: np.ndarray, is_win: bool) -> dict:
+    """Aggregate signed 100-dim feature attributions into security domains."""
+    domains = PE_100_SEMANTIC_DOMAINS if is_win else ANDROID_100_SEMANTIC_DOMAINS
+    scores = {}
+    for name, indices in domains.items():
+        valid = [i for i in indices if i < len(attr)]
+        scores[name] = float(np.sum(attr[valid])) if valid else 0.0
+    return scores
+
+
+def make_adv_attribution_chart(
+    attr_clean,
+    attr_adv,
+    feature_names,
+    is_win: bool = False,
+    title: str = "Top-10 Feature Attributions: Clean vs Attacked",
+    clean_label: str = "Clean XAI",
+    adv_label: str = "Under Attack",
+):
+    """Plot top-10 features ranked by combined clean + attacked attribution magnitude."""
     set_dark_style()
-    top_idx = np.argsort(np.abs(attr_clean))[::-1][:10][::-1]
-    names = [feature_names[i] for i in top_idx]
+    combined_mag = np.abs(attr_clean) + np.abs(attr_adv)
+    top_idx = np.argsort(combined_mag)[::-1][:10][::-1]
+    names = [format_feature_label(feature_names[i], is_win) for i in top_idx]
     y = np.arange(len(names))
 
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
     fig.patch.set_facecolor("#0a1520")
 
-    h = 0.26 if attr_dp is not None else 0.36
-    if attr_dp is not None:
-        ax.barh(y + h, attr_clean[top_idx], height=h, color="#00A896", label="Clean XAI")
-        ax.barh(y, attr_adv[top_idx], height=h, color="#E63946", label="Under Attack")
-        ax.barh(y - h, attr_dp[top_idx], height=h, color="#AFA9EC", label="DP-Protected")
-    else:
-        ax.barh(y + h / 2, attr_clean[top_idx], height=h, color="#00A896", label="Clean XAI")
-        ax.barh(y - h / 2, attr_adv[top_idx], height=h, color="#E63946", label="Under Attack")
+    h = 0.36
+    ax.barh(y + h / 2, attr_clean[top_idx], height=h, color="#00A896", label=clean_label)
+    ax.barh(y - h / 2, attr_adv[top_idx], height=h, color="#E63946", label=adv_label)
 
     ax.set_yticks(y)
     ax.set_yticklabels(names, fontsize=8.5, color="#cbd5e1")
     ax.axvline(x=0, color="#8899A6", linewidth=0.8)
-    ax.set_title("Top-10 Feature Attributions: Clean vs Attacked", fontsize=11, fontweight="600", color="#ffffff")
+    ax.set_title(title, fontsize=10.5, fontweight="600", color="#ffffff")
     ax.set_xlabel("Attribution Score", fontsize=9, color="#8899A6")
+    ax.legend(fontsize=8, facecolor="#0D1B2A", edgecolor="#1e3a5f", labelcolor="#cbd5e1")
+    ax.grid(axis="x", alpha=0.3)
+    ax.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout(pad=1.2)
+    return fig
+
+
+def make_semantic_domain_chart(domain_clean: dict, domain_adv: dict, domain_dp: dict = None):
+    """Plot signed security domain attributions for Robust DNN (Clean vs Attacked vs DP)."""
+    set_dark_style()
+    labels = list(domain_clean.keys())[::-1]
+    y = np.arange(len(labels))
+    clean_vals = [domain_clean[k] for k in labels]
+    adv_vals = [domain_adv[k] for k in labels]
+
+    fig, ax = plt.subplots(figsize=(7.2, 3.8))
+    fig.patch.set_facecolor("#0a1520")
+
+    if domain_dp is not None:
+        dp_vals = [domain_dp[k] for k in labels]
+        h = 0.26
+        ax.barh(y + h, clean_vals, height=h, color="#00A896", label="Robust Clean")
+        ax.barh(y, adv_vals, height=h, color="#E63946", label="Robust Attacked")
+        ax.barh(y - h, dp_vals, height=h, color="#AFA9EC", label="DP-Protected")
+    else:
+        h = 0.36
+        ax.barh(y + h / 2, clean_vals, height=h, color="#00A896", label="Robust Clean")
+        ax.barh(y - h / 2, adv_vals, height=h, color="#E63946", label="Robust Attacked")
+
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=8.5, color="#cbd5e1")
+    ax.axvline(x=0, color="#8899A6", linewidth=0.8)
+    ax.set_title("Semantic Security Domain Attributions (Robust DNN)", fontsize=10.5, fontweight="600", color="#ffffff")
+    ax.set_xlabel("Aggregated Attribution", fontsize=9, color="#8899A6")
     ax.legend(fontsize=8, facecolor="#0D1B2A", edgecolor="#1e3a5f", labelcolor="#cbd5e1")
     ax.grid(axis="x", alpha=0.3)
     ax.spines[["top", "right"]].set_visible(False)
@@ -866,8 +940,10 @@ def main():
                             y_true = int(np.argmax(b_clean_p))
                             y_t = torch.tensor([y_true], dtype=torch.long)
 
-                            ig = IntegratedGradientsExplainer(base_net, steps=15, feature_names=feat_names)
-                            attr_clean = ig.attribute(x_clean, target_class=y_true)[0]
+                            ig_base = IntegratedGradientsExplainer(base_net, steps=15, feature_names=feat_names)
+                            ig_rob = IntegratedGradientsExplainer(rob_net, steps=15, feature_names=feat_names)
+                            attr_clean_base = ig_base.attribute(x_clean, target_class=y_true)[0]
+                            attr_clean_rob = ig_rob.attribute(x_clean, target_class=y_true)[0]
 
                             if "FGSM" in att_method:
                                 x_adv = FGSM100(base_net, platform=plat_key, epsilon=epsilon, feasible=True).generate(x_clean, y_t)
@@ -880,19 +956,32 @@ def main():
                                 b_adv_p = torch.softmax(base_net(x_adv), dim=-1)[0].numpy()
                                 r_adv_p = torch.softmax(rob_net(x_adv), dim=-1)[0].numpy()
 
-                            attr_adv = ig.attribute(x_adv, target_class=y_true)[0]
+                            attr_adv_base = ig_base.attribute(x_adv, target_class=y_true)[0]
+                            attr_adv_rob = ig_rob.attribute(x_adv, target_class=y_true)[0]
                             evaluator = ExplanationStabilityEvaluator()
-                            cos_sim = evaluator.cosine_similarity(attr_clean, attr_adv)
+                            base_cos_sim = evaluator.cosine_similarity(attr_clean_base, attr_adv_base)
+                            rob_cos_sim = evaluator.cosine_similarity(attr_clean_rob, attr_adv_rob)
+                            base_jaccard = evaluator.top_k_jaccard_similarity(attr_clean_base, attr_adv_base, k=10)
+                            rob_jaccard = evaluator.top_k_jaccard_similarity(attr_clean_rob, attr_adv_rob, k=10)
 
+                            domain_clean_rob = compute_semantic_domain_scores(attr_clean_rob, is_win)
+                            domain_adv_rob = compute_semantic_domain_scores(attr_adv_rob, is_win)
+
+                            attr_clipped = None
                             attr_dp = None
+                            domain_dp = None
+                            dp_snr_db = None
                             acct_res = None
                             if use_dp:
                                 masker = ExplanationMasker(
                                     dp_epsilon=dp_eps, dp_delta=1e-5, clip_bound=0.50, noise_mechanism="laplace", platform=plat_key
                                 )
                                 q_id = f"q_{len(st.session_state.privacy_accountant.query_history) + 1}"
-                                protected = masker.get_protected_explanation(attr_clean, top_k=10, query_id=q_id)
+                                attr_clipped = masker.clip_attributions(attr_clean_rob)
+                                protected = masker.get_protected_explanation(attr_clean_rob, top_k=10, query_id=q_id)
                                 attr_dp = protected["protected_attributions"]
+                                domain_dp = protected["semantic_domains"]
+                                dp_snr_db = protected["privacy_accounting"]["snr_db"]
                                 acct_res = st.session_state.privacy_accountant.record_query(q_id, dp_eps, 0.50)
 
                             diff = (x_adv - x_clean)[0].numpy()
@@ -912,10 +1001,20 @@ def main():
                                 "r_adv_conf": float(np.max(r_adv_p)) * 100,
                                 "l2_dist": float(np.linalg.norm(diff)),
                                 "n_mod": int(np.sum(np.abs(diff) > 1e-5)),
-                                "cos_sim": float(cos_sim),
-                                "attr_clean": attr_clean,
-                                "attr_adv": attr_adv,
+                                "base_cos_sim": float(base_cos_sim),
+                                "rob_cos_sim": float(rob_cos_sim),
+                                "base_jaccard": float(base_jaccard),
+                                "rob_jaccard": float(rob_jaccard),
+                                "attr_clean_base": attr_clean_base,
+                                "attr_adv_base": attr_adv_base,
+                                "attr_clean_rob": attr_clean_rob,
+                                "attr_adv_rob": attr_adv_rob,
+                                "domain_clean_rob": domain_clean_rob,
+                                "domain_adv_rob": domain_adv_rob,
+                                "attr_clipped": attr_clipped,
                                 "attr_dp": attr_dp,
+                                "domain_dp": domain_dp,
+                                "dp_snr_db": dp_snr_db,
                                 "acct_res": acct_res,
                             }
                     except Exception as e:
@@ -963,21 +1062,71 @@ def main():
                     )
 
                 st.write("")
-                m1, m2, m3, m4 = st.columns(4)
+                m1, m2, m3, m4, m5 = st.columns(5)
                 m1.metric("L2 Perturbation", f"{res['l2_dist']:.3f}")
                 m2.metric("Modified Features", f"{res['n_mod']}/100")
-                m3.metric("XAI Stability (Cos)", f"{res['cos_sim']:.3f}")
+                m3.metric("Baseline XAI Cos", f"{res['base_cos_sim']:.3f}", help=f"Top-10 Jaccard: {res['base_jaccard']:.2f}")
+                cos_delta = res["rob_cos_sim"] - res["base_cos_sim"]
+                m4.metric(
+                    "Robust XAI Cos",
+                    f"{res['rob_cos_sim']:.3f}",
+                    delta=f"{cos_delta:+.3f}",
+                    help=f"Top-10 Jaccard: {res['rob_jaccard']:.2f}",
+                )
                 if res["acct_res"] is not None:
-                    m4.metric("DP Budget Left", f"{res['acct_res']['remaining_basic_budget']:.1f} ε")
+                    m5.metric("DP Budget Left", f"{res['acct_res']['remaining_basic_budget']:.1f} ε", help=f"DP SNR: {res['dp_snr_db']:.1f} dB")
                 else:
-                    m4.metric("OS Invariants", "100% Intact")
+                    m5.metric("OS Invariants", "100% Intact")
 
                 st.markdown("---")
-                fig_attr = make_adv_attribution_chart(
-                    res["attr_clean"], res["attr_adv"], res["feat_names"], attr_dp=res["attr_dp"]
-                )
-                st.pyplot(fig_attr)
-                plt.close(fig_attr)
+                st.markdown("**🔍 Integrated Gradients Attribution Shift: Baseline vs Robust DNN**")
+                g_base, g_rob = st.columns(2)
+                with g_base:
+                    fig_attr_base = make_adv_attribution_chart(
+                        res["attr_clean_base"],
+                        res["attr_adv_base"],
+                        res["feat_names"],
+                        is_win=res["is_win"],
+                        title="Undefended Baseline DNN (Clean vs Attacked)",
+                    )
+                    st.pyplot(fig_attr_base)
+                    plt.close(fig_attr_base)
+                with g_rob:
+                    fig_attr_rob = make_adv_attribution_chart(
+                        res["attr_clean_rob"],
+                        res["attr_adv_rob"],
+                        res["feat_names"],
+                        is_win=res["is_win"],
+                        title="Robust Hardened DNN (Clean vs Attacked)",
+                    )
+                    st.pyplot(fig_attr_rob)
+                    plt.close(fig_attr_rob)
+
+                st.markdown("**🧩 Semantic Security Domains & DP Shield**")
+                if res["attr_dp"] is not None:
+                    g_dom, g_dp = st.columns(2)
+                    with g_dom:
+                        fig_dom = make_semantic_domain_chart(
+                            res["domain_clean_rob"], res["domain_adv_rob"], domain_dp=res["domain_dp"]
+                        )
+                        st.pyplot(fig_dom)
+                        plt.close(fig_dom)
+                    with g_dp:
+                        fig_dp = make_adv_attribution_chart(
+                            res["attr_clipped"],
+                            res["attr_dp"],
+                            res["feat_names"],
+                            is_win=res["is_win"],
+                            title=f"DP Shield (Clipped Clean vs Noisy Release, SNR {res['dp_snr_db']:.1f} dB)",
+                            clean_label="Clipped Clean (C=0.5)",
+                            adv_label="DP-Protected",
+                        )
+                        st.pyplot(fig_dp)
+                        plt.close(fig_dp)
+                else:
+                    fig_dom = make_semantic_domain_chart(res["domain_clean_rob"], res["domain_adv_rob"])
+                    st.pyplot(fig_dom)
+                    plt.close(fig_dom)
             else:
                 st.markdown(
                     """
@@ -996,6 +1145,9 @@ def main():
                 )
 
             # Always show verified held-out benchmark below for quick presentation
+            st.markdown("---")
+            st.markdown("**📊 Pre-Computed Held-Out Dataset Benchmark (Phase 3 Evaluation)**")
+            st.caption("Global test-set Attack Success Rate across all 15 evaluated threat models (independent of single-sample sliders above).")
             plat_filter = "Windows PE" if is_win else "Android APK"
             df_bench = assets["attack_csv"][assets["attack_csv"]["Platform"] == plat_filter]
             fig_asr = make_benchmark_asr_chart(df_bench, plat_filter)

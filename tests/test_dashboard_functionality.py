@@ -9,7 +9,13 @@ import pytest
 import numpy as np
 import torch
 
-from adv_xcmd.dashboard.app import load_system_assets
+from adv_xcmd.dashboard.app import (
+    compute_semantic_domain_scores,
+    format_feature_label,
+    load_system_assets,
+    make_adv_attribution_chart,
+    make_semantic_domain_chart,
+)
 from adv_xcmd.attacks.attacks_100 import FGSM100, PGD100, ExplanationGuidedAttack100
 from adv_xcmd.explainer.xai_engine import IntegratedGradientsExplainer
 from adv_xcmd.explainer.stability_metrics import ExplanationStabilityEvaluator
@@ -197,3 +203,33 @@ def test_section3_attack_table_artifact(assets):
     csv_path = os.path.join(rep_dir, "phase3", "attack_comparison_table.csv")
     assert os.path.exists(csv_path)
     assert os.path.getsize(csv_path) > 0
+
+
+def test_dashboard_adv_xai_helpers_and_robust_ig(assets):
+    """Verifies Baseline vs Robust IG attributions, semantic domain aggregation, and chart builders."""
+    import matplotlib.pyplot as plt
+
+    assert format_feature_label("F2355", is_win=True) == "F2355 (Imports/API)"
+    assert format_feature_label("F680", is_win=True) == "F680 (Sections)"
+    assert format_feature_label("execve", is_win=False) == "execve"
+
+    x_clean = torch.tensor(assets["win_test_x"][0:1], dtype=torch.float32)
+    y = int(assets["win_test_y"][0])
+    x_adv = FGSM100(assets["w_base_net"], platform="windows", epsilon=0.25, feasible=True).generate(
+        x_clean, torch.tensor([y])
+    )
+
+    ig_rob = IntegratedGradientsExplainer(assets["w_rob_net"], steps=10, feature_names=assets["win_features"])
+    attr_clean_rob = ig_rob.attribute(x_clean, target_class=y)[0]
+    attr_adv_rob = ig_rob.attribute(x_adv, target_class=y)[0]
+
+    dom_clean = compute_semantic_domain_scores(attr_clean_rob, is_win=True)
+    dom_adv = compute_semantic_domain_scores(attr_adv_rob, is_win=True)
+    assert len(dom_clean) == 6
+    assert set(dom_clean.keys()) == set(dom_adv.keys())
+
+    fig1 = make_adv_attribution_chart(attr_clean_rob, attr_adv_rob, assets["win_features"], is_win=True)
+    fig2 = make_semantic_domain_chart(dom_clean, dom_adv, domain_dp=dom_clean)
+    assert fig1 is not None and fig2 is not None
+    plt.close(fig1)
+    plt.close(fig2)
