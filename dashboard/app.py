@@ -1155,36 +1155,74 @@ def main():
             plt.close(fig_asr)
 
     # =========================================================================
-    # TAB 4: ABOUT (Original XC-MD Summary + Adversarial Extension)
+    # TAB 4: ABOUT (Architecture, Verified Benchmarks & Defense Pillars)
     # =========================================================================
     with tab4:
+        win_models = assets["win_cfg"]["models"]
+        and_models = assets["and_cfg"]["models"]
+        df_all = assets["attack_csv"]
+        win_max_drop = float(df_all[df_all["Platform"] == "Windows PE"]["ASR_Reduction_%"].max())
+        and_max_drop = float(df_all[df_all["Platform"] == "Android APK"]["ASR_Reduction_%"].max())
+
         st.markdown(
             """
-        <div style="padding:4px 0 14px 0">
-          <div style="font-size:20px;font-weight:700;color:#fff;margin-bottom:4px">
+        <div style="background:linear-gradient(135deg,#0a1520 0%,#10253b 100%);
+                    border:1px solid #1e3a5f;border-left:4px solid #00A896;
+                    border-radius:10px;padding:18px 22px;margin-bottom:16px">
+          <div style="font-size:21px;font-weight:700;color:#fff;margin-bottom:4px">
             ADV-XCMD Framework
           </div>
-          <div style="font-size:13px;color:#8899A6">
-            eXplainable &amp; Adversarially Robust Cross-Platform Malware Detection
+          <div style="font-size:13px;color:#cbd5e1;line-height:1.6">
+            eXplainable &amp; Adversarially Robust Cross-Platform Malware Detection combining
+            consensus tree+neural ensembles, OS-feasible evasion hardening, axiomatic XAI stability,
+            and differentially private explanation release.
           </div>
         </div>
         """,
             unsafe_allow_html=True,
         )
 
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Windows Best ROC-AUC", f"{win_models['xgboost']['roc_auc'] * 100:.2f}%", "XGBoost · EMBER 2018")
+        k2.metric("Android Best ROC-AUC", f"{and_models['random_forest']['roc_auc'] * 100:.2f}%", "RF · CICMalDroid 2020")
+        k3.metric("Max Windows ASR Drop", f"+{win_max_drop:.2f}%", "Feasible Defense")
+        k4.metric("Max Android ASR Drop", f"+{and_max_drop:.2f}%", "Feasible Defense")
+
+        st.write("")
+        st.markdown("**⚙️ End-to-End Defense & XAI Pipeline**")
+        s1, s2, s3, s4 = st.columns(4)
+        pipeline_stages = [
+            ("1. FEATURE SELECTION", "#5DCAA5", "100 MI-selected features per OS: EMBER PE attributes (Windows) and Linux syscalls (Android)."),
+            ("2. CONSENSUS + ROBUST DNN", "#F4A261", "0.45 XGB + 0.35 RF + 0.20 DNN for clean triage, paired with min-max PGD hardened DNNs."),
+            ("3. MULTI-METHOD XAI", "#AFA9EC", "TreeSHAP, LIME local rules, Integrated Gradients, and Semantic Security Domain aggregation."),
+            ("4. DP SHIELD + INVARIANTS", "#F87171", "Locks OS-critical headers/syscalls and clips+noises explanations under (ε, δ)-DP accounting."),
+        ]
+        for col, (title, accent, desc) in zip([s1, s2, s3, s4], pipeline_stages):
+            with col:
+                st.markdown(
+                    f"""
+                <div style="background:#0a1520;border:1px solid #1e3a5f;border-top:2px solid {accent};
+                            border-radius:8px;padding:12px;height:128px">
+                  <div style="font-size:10.5px;font-weight:700;color:{accent};letter-spacing:.4px;margin-bottom:6px">{title}</div>
+                  <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5">{desc}</div>
+                </div>
+                """,
+                    unsafe_allow_html=True,
+                )
+
+        st.write("")
         c1, c2 = st.columns(2)
         with c1:
             st.markdown(
-                """
+                f"""
             <div style="background:#0a1520;border:1px solid #1e3a5f;border-radius:10px;padding:16px">
               <div style="font-size:11px;color:#5DCAA5;font-weight:600;letter-spacing:.5px;margin-bottom:8px">ANDROID PIPELINE</div>
-              <div style="font-size:12px;color:#cbd5e1;line-height:1.9">
-                <b style="color:#fff">Dataset:</b> CICMalDroid 2020 (17,935 samples)<br>
-                <b style="color:#fff">Features:</b> 100 Linux system calls<br>
+              <div style="font-size:12px;color:#cbd5e1;line-height:1.85">
+                <b style="color:#fff">Dataset:</b> CICMalDroid 2020 ({assets['and_cfg']['train_samples']:,} train / {assets['and_cfg']['test_samples']:,} test slice)<br>
+                <b style="color:#fff">Features:</b> 100 Linux syscalls (20 frozen kernel calls, 23 monotonic APIs)<br>
                 <b style="color:#fff">Classes:</b> 5 (Adware, Banking, SMS, Riskware, Benign)<br>
-                <b style="color:#fff">Models:</b> Random Forest, XGBoost, Stacking + Robust DNN<br>
-                <b style="color:#fff">XGBoost Accuracy:</b> 94.22% &nbsp;|&nbsp;
-                <b style="color:#00A896">AUC: 99.45%</b>
+                <b style="color:#fff">XGBoost Accuracy:</b> {and_models['xgboost']['accuracy'] * 100:.2f}% &nbsp;|&nbsp;
+                <b style="color:#00A896">AUC: {and_models['xgboost']['roc_auc'] * 100:.2f}%</b>
               </div>
             </div>
             """,
@@ -1193,16 +1231,15 @@ def main():
 
         with c2:
             st.markdown(
-                """
+                f"""
             <div style="background:#0a1520;border:1px solid #1e3a5f;border-radius:10px;padding:16px">
               <div style="font-size:11px;color:#F4A261;font-weight:600;letter-spacing:.5px;margin-bottom:8px">WINDOWS PIPELINE</div>
-              <div style="font-size:12px;color:#cbd5e1;line-height:1.9">
-                <b style="color:#fff">Dataset:</b> EMBER 2018 (60,000 samples)<br>
-                <b style="color:#fff">Features:</b> 100 PE structural features<br>
+              <div style="font-size:12px;color:#cbd5e1;line-height:1.85">
+                <b style="color:#fff">Dataset:</b> EMBER 2018 ({assets['win_cfg']['train_samples']:,} train / {assets['win_cfg']['test_samples']:,} test slice)<br>
+                <b style="color:#fff">Features:</b> 100 PE features (3 frozen header flags, 28 monotonic sizes)<br>
                 <b style="color:#fff">Classes:</b> Binary (Benign / Malicious)<br>
-                <b style="color:#fff">Models:</b> Random Forest, XGBoost, Stacking + Robust DNN<br>
-                <b style="color:#fff">XGBoost Accuracy:</b> 95.53% &nbsp;|&nbsp;
-                <b style="color:#F4A261">AUC: 99.13%</b>
+                <b style="color:#fff">XGBoost Accuracy:</b> {win_models['xgboost']['accuracy'] * 100:.2f}% &nbsp;|&nbsp;
+                <b style="color:#F4A261">AUC: {win_models['xgboost']['roc_auc'] * 100:.2f}%</b>
               </div>
             </div>
             """,
@@ -1210,14 +1247,37 @@ def main():
             )
 
         st.write("")
+        st.markdown("**📋 Verified Held-Out Model Benchmark**")
+        model_labels = [
+            ("random_forest", "Random Forest"),
+            ("xgboost", "XGBoost"),
+            ("stacking_ensemble", "Stacking Ensemble"),
+            ("deep_baseline", "Baseline DNN"),
+            ("deep_robust", "Robust Hardened DNN"),
+        ]
+        perf_rows = []
+        for plat_name, cfg_models in [("Windows PE", win_models), ("Android APK", and_models)]:
+            for key, label in model_labels:
+                m = cfg_models[key]
+                perf_rows.append(
+                    {
+                        "Platform": plat_name,
+                        "Model": label,
+                        "Accuracy (%)": round(m["accuracy"] * 100, 2),
+                        "Macro-F1": round(m["f1_score"], 4),
+                        "ROC-AUC (%)": round(m["roc_auc"] * 100, 2),
+                    }
+                )
+        st.dataframe(pd.DataFrame(perf_rows), use_container_width=True, hide_index=True)
+
         st.markdown(
             """
-        <div style="background:#0a1520;border:1px solid #1e3a5f;border-radius:10px;padding:16px">
-          <div style="font-size:11px;color:#AFA9EC;font-weight:600;letter-spacing:.5px;margin-bottom:8px">XAI &amp; ADVERSARIAL DEFENSE</div>
-          <div style="font-size:12px;color:#cbd5e1;line-height:1.9">
-            <b style="color:#fff">SHAP &amp; Integrated Gradients</b> — Identifies which PE attributes or Android syscalls drive each malware verdict.<br>
-            <b style="color:#fff">Feasible Adversarial Defense</b> — Locks critical OS header/syscall invariants and applies min-max PGD adversarial training + randomized smoothing (reduces Attack Success Rate by up to <b>60.6%</b> on Windows and <b>66.6%</b> on Android).<br>
-            <b style="color:#fff">(ε, δ)-DP Shield</b> — Clips released attribution vectors and adds calibrated Laplace noise to protect explanations against inversion.
+        <div style="background:#0a1520;border:1px solid #1e3a5f;border-radius:10px;padding:16px;margin-top:8px">
+          <div style="font-size:11px;color:#AFA9EC;font-weight:600;letter-spacing:.5px;margin-bottom:8px">SECURITY &amp; PRIVACY GUARANTEES</div>
+          <div style="font-size:12px;color:#cbd5e1;line-height:1.85">
+            <b style="color:#fff">Feasible Perturbation Projection:</b> Enforces OS loader and kernel invariants so simulated attacks remain valid executables.<br>
+            <b style="color:#fff">Explanation Stability:</b> Tracks Cosine Similarity and Top-10 Jaccard overlap between clean and attacked attributions.<br>
+            <b style="color:#fff">(ε, δ)-DP Explanation Scope:</b> Clips L1 norm (C=0.50) and injects calibrated Laplace noise with Dwork Advanced Composition tracking to defend released attributions against inversion (does not apply DP to model training weights).
           </div>
         </div>
         """,
